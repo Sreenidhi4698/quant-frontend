@@ -7,7 +7,11 @@ import {
   Activity, Newspaper, Cpu, Terminal, Crosshair, Loader2, ArrowRightLeft, Zap
 } from 'lucide-react';
 
-const API_BASE = "http://localhost:8000/api";
+const API_BASE = (typeof process !== 'undefined' && process.env && process.env.NEXT_PUBLIC_API_BASE) 
+  ? process.env.NEXT_PUBLIC_API_BASE 
+  : "http://localhost:8000/api";
+
+axios.defaults.headers.common['ngrok-skip-browser-warning'] = "69420";
 
 export default function ProfessionalQuantTerminal() {
   const [marketMap, setMarketMap] = useState<Record<string, string[]>>({});
