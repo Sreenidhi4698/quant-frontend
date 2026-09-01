@@ -89,8 +89,8 @@ export function Delta({
 export function Stat({
   label, value, delta, hint, accent = false,
 }: {
-  label: string; value: React.ReactNode;
-  delta?: React.ReactNode; hint?: string; accent?: boolean;
+  label: React.ReactNode; value: React.ReactNode;
+  delta?: React.ReactNode; hint?: React.ReactNode; accent?: boolean;
 }) {
   return (
     <div className={`px-5 py-4 rounded-xl border transition-colors duration-300

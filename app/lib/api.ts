@@ -42,6 +42,7 @@ export const api = {
   thesis: (t: string) => get<ThesisResponse>(`/thesis/${t}`),
   thesisCheck: (t: string) => get<ThesisCheck>(`/thesis/${t}/check`),
   newsStreams: (t: string, limit = 6) => get<NewsStreams>(`/news/${t}?limit=${limit}`),
+  today: () => get<Digest>("/today"),
 };
 
 // --- types -----------------------------------------------------------------
@@ -98,6 +99,18 @@ export type Fundamentals = {
   fundamentals?: Record<string, number | string | null>;
   sector_percentiles?: Record<string, number>;
   peer_count?: number;
+};
+
+export type DigestItem = {
+  kind: string;
+  severity: "action" | "info" | "ok";
+  title: string; detail: string;
+  ticker: string | null; href: string | null;
+};
+export type Digest = {
+  as_of: string | null; generated_at: string;
+  needs_attention: number; quiet: boolean;
+  tracking_positions: number; items: DigestItem[];
 };
 
 export type Pillar = { score: number | null; validated: boolean; evidence: string[] };

@@ -4,6 +4,7 @@ import React from "react";
 import { CircleAlert, CircleCheck, Info, Sparkles } from "lucide-react";
 import type { ThesisResponse } from "../lib/api";
 import { Chip, Empty, Panel, PanelHead, Skeleton } from "./ui";
+import Term from "./Term";
 
 const VERDICT_TONE: Record<string, "up" | "brass" | "down" | "neutral"> = {
   strong: "up", constructive: "up", mixed: "brass", weak: "down",
@@ -92,10 +93,12 @@ export default function ThesisPanel({
             <div key={key}>
               <div className="flex items-center justify-between gap-3 mb-2">
                 <span className="flex items-center gap-2 min-w-0">
-                  <span className="label">{key}</span>
+                  <span className="label">
+                    {key === "momentum" ? <Term k="momentum">momentum</Term> : key}
+                  </span>
                   {p.validated
-                    ? <Chip tone="up">tested</Chip>
-                    : <Chip tone="neutral">context</Chip>}
+                    ? <Chip tone="up"><Term k="tested">tested</Term></Chip>
+                    : <Chip tone="neutral"><Term k="contextOnly">context</Term></Chip>}
                 </span>
                 <ScoreBar score={p.score} />
               </div>
@@ -115,7 +118,7 @@ export default function ThesisPanel({
       {/* Falsifiers — the half that makes this monitorable rather than a story */}
       <div className="px-5 py-4 border-t border-ink-600">
         <div className="flex items-center justify-between mb-2.5">
-          <h4 className="label">What would prove this wrong</h4>
+          <h4 className="label"><Term k="falsifier">What would prove this wrong</Term></h4>
           {check && (
             <Chip tone={check.broken_count > 0 ? "down" : "up"}>
               {check.broken_count > 0

@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Briefcase, LayoutGrid, ListFilter, Radio } from "lucide-react";
+import { Briefcase, LayoutGrid, ListFilter, Radio, Sun } from "lucide-react";
 import SearchCommand from "./SearchCommand";
 
 const LINKS = [
   { href: "/", label: "Overview", icon: LayoutGrid },
+  { href: "/today", label: "Today", icon: Sun },
   { href: "/screener", label: "Screener", icon: ListFilter },
   { href: "/portfolio", label: "Portfolio", icon: Briefcase },
 ];
@@ -75,7 +76,7 @@ export default function Nav() {
       {/* Mobile tab bar */}
       <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-ink-600
                       bg-ink-900/95 backdrop-blur-xl">
-        <div className="grid grid-cols-3">
+        <div className="grid grid-cols-4">
           {LINKS.map(({ href, label, icon: Icon }) => (
             <Link key={href} href={href}
               className={`flex flex-col items-center gap-1 py-2.5 text-[10px] font-medium transition-colors

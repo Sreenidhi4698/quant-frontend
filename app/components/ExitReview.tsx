@@ -4,6 +4,7 @@ import React from "react";
 import { CircleAlert, CircleCheck, Info, Scale, Target } from "lucide-react";
 import { inr, pct, type ExitReview as ER } from "../lib/api";
 import { Chip, Empty, Panel, PanelHead, Skeleton } from "./ui";
+import Term from "./Term";
 
 const VERDICT = {
   EXIT: { label: "Sell", tone: "down" as const, icon: Target,
@@ -102,10 +103,10 @@ export default function ExitReviewPanel({ data }: { data: ER | null }) {
               )}
 
               <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-chalk-dim num">
-                <span>cost {inr(p.entry_price)}</span>
+                <span><Term k="costBasis">cost</Term> {inr(p.entry_price)}</span>
                 <span>now {inr(p.last_price)}</span>
                 <span>peak {inr(p.peak)}</span>
-                <span>stop {inr(p.trailing_stop_at)}</span>
+                <span><Term k="trailingStop">stop</Term> {inr(p.trailing_stop_at)}</span>
               </div>
             </li>
           );

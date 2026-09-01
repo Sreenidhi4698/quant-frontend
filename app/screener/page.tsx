@@ -6,6 +6,7 @@ import { ArrowUpRight, ListFilter, Search, Target } from "lucide-react";
 import { api, pct, type Pick } from "../lib/api";
 import { Chip, Delta, Empty, Panel, Skeleton } from "../components/ui";
 import { DecileChart } from "../components/charts";
+import Term from "../components/Term";
 
 export default function Screener() {
   const [horizon, setHorizon] = useState<7 | 30>(30);
@@ -110,9 +111,11 @@ export default function Screener() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-ink-600">
-                    {["#", "Ticker", "Sector", "Decile", "Hist. mean", "Hit"].map((h, i) => (
+                    {([["#", null], ["Ticker", null], ["Sector", null],
+                       ["Decile", "decile"], ["Hist. mean", "histReturn"],
+                       ["Hit", "hitRate"]] as const).map(([h, k], i) => (
                       <th key={h} className={`label px-4 py-3 ${i > 2 ? "text-right" : "text-left"}`}>
-                        {h}
+                        {k ? <Term k={k}>{h}</Term> : h}
                       </th>
                     ))}
                     <th className="w-8" />
@@ -161,7 +164,7 @@ export default function Screener() {
 
         <div className="space-y-5">
           <Panel className="p-5 animate-fade-up">
-            <h3 className="label mb-4">Decile calibration</h3>
+            <h3 className="label mb-4"><Term k="decile">Decile</Term> calibration</h3>
             {deciles.length > 1
               ? <DecileChart deciles={deciles} />
               : <Skeleton className="h-[150px]" />}

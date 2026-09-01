@@ -4,6 +4,8 @@ import React from "react";
 import { Scale } from "lucide-react";
 import { crore, pct, ratio, type Fundamentals as F } from "../lib/api";
 import { Chip, Empty, Panel, PanelHead, Skeleton } from "./ui";
+import Term from "./Term";
+import type { GLOSSARY } from "../lib/glossary";
 
 /* A raw P/E is not evidence. Where it sits against the company's own sector is.
    Every row therefore carries a percentile bar, and "good" is direction-aware:
@@ -11,6 +13,7 @@ import { Chip, Empty, Panel, PanelHead, Skeleton } from "./ui";
 type Row = {
   key: string;
   label: string;
+  term?: keyof typeof GLOSSARY;
   fmt: (n: number) => string;
   lowerIsBetter?: boolean;
   hint?: string;
@@ -20,32 +23,32 @@ const GROUPS: { title: string; rows: Row[] }[] = [
   {
     title: "Valuation",
     rows: [
-      { key: "trailing_pe", label: "P/E (trailing)", fmt: (n) => ratio(n, 1), lowerIsBetter: true },
-      { key: "forward_pe", label: "P/E (forward)", fmt: (n) => ratio(n, 1), lowerIsBetter: true },
-      { key: "price_to_book", label: "Price / book", fmt: (n) => ratio(n, 2), lowerIsBetter: true },
-      { key: "peg_ratio", label: "PEG", fmt: (n) => ratio(n, 2), lowerIsBetter: true,
+      { term: "pe", key: "trailing_pe", label: "P/E (trailing)", fmt: (n) => ratio(n, 1), lowerIsBetter: true },
+      { term: "forwardPe", key: "forward_pe", label: "P/E (forward)", fmt: (n) => ratio(n, 1), lowerIsBetter: true },
+      { term: "pb", key: "price_to_book", label: "Price / book", fmt: (n) => ratio(n, 2), lowerIsBetter: true },
+      { term: "peg", key: "peg_ratio", label: "PEG", fmt: (n) => ratio(n, 2), lowerIsBetter: true,
         hint: "P/E relative to growth — under 1 is often called cheap for the growth" },
     ],
   },
   {
     title: "Profitability",
     rows: [
-      { key: "return_on_equity", label: "Return on equity", fmt: (n) => pct(n, 1, false) },
-      { key: "profit_margin", label: "Net margin", fmt: (n) => pct(n, 1, false) },
-      { key: "operating_margin", label: "Operating margin", fmt: (n) => pct(n, 1, false) },
+      { term: "roe", key: "return_on_equity", label: "Return on equity", fmt: (n) => pct(n, 1, false) },
+      { term: "netMargin", key: "profit_margin", label: "Net margin", fmt: (n) => pct(n, 1, false) },
+      { term: "opMargin", key: "operating_margin", label: "Operating margin", fmt: (n) => pct(n, 1, false) },
     ],
   },
   {
     title: "Growth",
     rows: [
-      { key: "revenue_growth", label: "Revenue growth", fmt: (n) => pct(n, 1) },
-      { key: "earnings_growth", label: "Earnings growth", fmt: (n) => pct(n, 1) },
+      { term: "revGrowth", key: "revenue_growth", label: "Revenue growth", fmt: (n) => pct(n, 1) },
+      { term: "earningsGrowth", key: "earnings_growth", label: "Earnings growth", fmt: (n) => pct(n, 1) },
     ],
   },
   {
     title: "Balance sheet",
     rows: [
-      { key: "debt_to_equity", label: "Debt / equity", fmt: (n) => ratio(n, 1), lowerIsBetter: true },
+      { term: "debtEquity", key: "debt_to_equity", label: "Debt / equity", fmt: (n) => ratio(n, 1), lowerIsBetter: true },
       { key: "current_ratio", label: "Current ratio", fmt: (n) => ratio(n, 2) },
       { key: "dividend_yield", label: "Dividend yield", fmt: (n) => pct(n, 2, false) },
     ],
@@ -69,7 +72,9 @@ function MetricRow({ row, value, percentile }: {
   return (
     <div className="py-2.5">
       <div className="flex items-baseline justify-between gap-3 mb-1.5">
-        <span className="text-[12px] text-chalk-soft" title={row.hint}>{row.label}</span>
+        <span className="text-[12px] text-chalk-soft">
+          {row.term ? <Term k={row.term}>{row.label}</Term> : row.label}
+        </span>
         <span className="num text-[13px] font-semibold text-chalk shrink-0">
           {row.fmt(value)}
         </span>
@@ -122,13 +127,13 @@ export default function FundamentalsPanel({ data }: { data: F | null }) {
     <Panel className="overflow-hidden">
       <PanelHead icon={Scale} title="Fundamentals" right={
         data.peer_count ? (
-          <span className="label">vs {data.peer_count} peers</span>
+          <span className="label"><Term k="sectorPercentile">vs {data.peer_count} peers</Term></span>
         ) : undefined
       } />
 
       <div className="px-5 py-4 border-b border-ink-600 flex flex-wrap items-center gap-x-6 gap-y-2">
         <div>
-          <div className="label mb-0.5">Market cap</div>
+          <div className="label mb-0.5"><Term k="marketCap">Market cap</Term></div>
           <div className="num text-sm font-semibold text-chalk">{crore(num("market_cap"))}</div>
         </div>
         {f.sector && <Chip tone="brass">{String(f.sector)}</Chip>}

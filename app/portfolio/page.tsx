@@ -16,6 +16,7 @@ import {
   Chip, CountUp, Delta, Empty, Panel, PanelHead, Skeleton, Stat,
 } from "../components/ui";
 import ExitReviewPanel from "../components/ExitReview";
+import Term from "../components/Term";
 
 const SLICE = ["#E0A548", "#3FB98C", "#6B9BD1", "#C98BC0", "#E5915A", "#7FB8A4"];
 
@@ -56,7 +57,7 @@ export default function Portfolio() {
       <header className="mb-7 animate-fade-up">
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-chalk">Portfolio</h1>
         <p className="mt-2 text-sm text-chalk-soft max-w-2xl leading-relaxed">
-          Cost basis, P&amp;L and tax lots, derived FIFO from your transaction history.
+          <Term k="costBasis">Cost basis</Term>, P&amp;L and tax lots, derived <Term k="fifo">FIFO</Term> from your transaction history.
         </p>
       </header>
 
@@ -85,14 +86,14 @@ export default function Portfolio() {
               value={summary ? <CountUp value={summary.market_value} format={compactInr} /> : <Skeleton className="h-6 w-24" />}
               delta={summary ? <Delta value={summary.unrealised_pct} format={(n) => pct(n)} size="sm" /> : undefined}
               hint={summary ? `${compactInr(summary.invested_capital)} invested` : undefined} />
-            <Stat label="Unrealised P&L"
+            <Stat label={<Term k="unrealised">Unrealised P&L</Term>}
               value={summary
                 ? <span className={summary.unrealised_pnl >= 0 ? "text-up" : "text-down"}>
                     <CountUp value={summary.unrealised_pnl} format={compactInr} />
                   </span>
                 : <Skeleton className="h-6 w-24" />}
               hint="Open positions only" />
-            <Stat label="Realised P&L"
+            <Stat label={<Term k="realised">Realised P&L</Term>}
               value={summary
                 ? <span className={summary.realised_pnl >= 0 ? "text-up" : "text-down"}>
                     <CountUp value={summary.realised_pnl} format={compactInr} />
@@ -127,11 +128,11 @@ export default function Portfolio() {
                       <tr className="border-b border-ink-600">
                         <th className="label px-4 py-3 text-left">Asset</th>
                         <th className="label px-4 py-3 text-right">Qty</th>
-                        <th className="label px-4 py-3 text-right">Avg cost</th>
+                        <th className="label px-4 py-3 text-right"><Term k="costBasis">Avg cost</Term></th>
                         <th className="label px-4 py-3 text-right">Last</th>
                         <th className="label px-4 py-3 text-right">Value</th>
                         <th className="label px-4 py-3 text-right">P&amp;L</th>
-                        <th className="label px-4 py-3 text-right">Tax</th>
+                        <th className="label px-4 py-3 text-right"><Term k="ltcg">Tax</Term></th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-ink-600">
@@ -234,14 +235,14 @@ export default function Portfolio() {
                 <div className="p-5 space-y-4">
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <div className="label mb-1.5">Short term</div>
+                      <div className="label mb-1.5"><Term k="stcg">Short term</Term></div>
                       <div className={`num text-lg font-bold ${tax.stcg >= 0 ? "text-up" : "text-down"}`}>
                         {compactInr(tax.stcg)}
                       </div>
                       <div className="text-[10px] text-chalk-dim mt-0.5">≤ 12 months</div>
                     </div>
                     <div>
-                      <div className="label mb-1.5">Long term</div>
+                      <div className="label mb-1.5"><Term k="ltcg">Long term</Term></div>
                       <div className={`num text-lg font-bold ${tax.ltcg >= 0 ? "text-up" : "text-down"}`}>
                         {compactInr(tax.ltcg)}
                       </div>

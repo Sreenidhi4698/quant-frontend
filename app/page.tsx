@@ -11,6 +11,7 @@ import {
 import {
   Chip, CountUp, Delta, Empty, LiveDot, Panel, PanelHead, Skeleton, SkeletonPanel, Stat,
 } from "./components/ui";
+import Term from "./components/Term";
 
 export default function Overview() {
   const [picks, setPicks] = useState<Pick[] | null>(null);
@@ -67,21 +68,21 @@ export default function Overview() {
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-8 stagger">
         <Stat
           accent
-          label={`${horizon}-day decile 10`}
+          label={<Term k="decile">{`${horizon}-day decile 10`}</Term>}
           value={picks?.[0]?.mean_return != null
             ? <CountUp value={picks[0].mean_return * 100} format={(n) => `${n >= 0 ? "+" : ""}${n.toFixed(2)}%`} />
             : <Skeleton className="h-6 w-20" />}
           hint="What top-decile names historically returned"
         />
         <Stat
-          label="Hit rate"
+          label={<Term k="hitRate">Hit rate</Term>}
           value={picks?.[0]?.hit_rate != null
             ? <CountUp value={picks[0].hit_rate * 100} format={(n) => `${n.toFixed(1)}%`} />
             : <Skeleton className="h-6 w-16" />}
           hint="Share of those that ended positive"
         />
         <Stat
-          label="Universe"
+          label={<Term k="universe">Universe</Term>}
           value={picks?.[0]?.universe != null
             ? <CountUp value={picks[0].universe} format={(n) => Math.round(n).toString()} />
             : <Skeleton className="h-6 w-14" />}
@@ -143,7 +144,7 @@ export default function Overview() {
                     <span className="text-right shrink-0">
                       <Delta value={p.mean_return} format={(n) => pct(n)} size="sm" showIcon={false} />
                       <span className="block text-[10px] text-chalk-dim font-mono mt-0.5">
-                        hist. mean
+                        <Term k="histReturn">hist. mean</Term>
                       </span>
                     </span>
                     <ArrowUpRight size={14}
@@ -216,14 +217,14 @@ export default function Overview() {
               <div className="p-5 space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <div className="label mb-1.5">Hit rate</div>
+                    <div className="label mb-1.5"><Term k="hitRate">Hit rate</Term></div>
                     <div className="num text-xl font-bold text-chalk">
                       {(live.hit_rate * 100).toFixed(1)}%
                     </div>
                     <div className="text-[10px] text-chalk-dim mt-0.5">coin flip = 50%</div>
                   </div>
                   <div>
-                    <div className="label mb-1.5">Rank IC</div>
+                    <div className="label mb-1.5"><Term k="rankIC">Rank IC</Term></div>
                     <div className={`num text-xl font-bold ${(live.rank_ic ?? 0) > 0.02 ? "text-up" : "text-chalk"}`}>
                       {live.rank_ic?.toFixed(4) ?? "—"}
                     </div>
