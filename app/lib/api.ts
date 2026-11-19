@@ -6,10 +6,51 @@ const API = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000/api";
 // is worth sending unconditionally. It is ignored by every other host.
 const HEADERS: HeadersInit = { "ngrok-skip-browser-warning": "true" };
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+// --- write access ----------------------------------------------------------
+// The write key lives in this browser, not in the deployment.
+//
+// It cannot go in NEXT_PUBLIC_WRITE_KEY: those values are inlined into the
+// JavaScript bundle at build time, so the "secret" would ship to anyone who
+// opens the site. A server-side proxy route would keep it out of the bundle,
+// but then the proxy itself is an unauthenticated write endpoint on a public
+// URL — the same hole wearing a hat.
+//
+// So it is typed in once and kept in localStorage. Vercel never holds it; only
+// this browser and the backend do. Clearing site data revokes it locally.
+const WRITE_KEY_STORE = "nq.writeKey";
+
+export const writeKey = {
+  get: (): string => {
+    if (typeof window === "undefined") return "";
+    try { return localStorage.getItem(WRITE_KEY_STORE) ?? ""; } catch { return ""; }
+  },
+  set: (k: string) => { try { localStorage.setItem(WRITE_KEY_STORE, k.trim()); } catch {} },
+  clear: () => { try { localStorage.removeItem(WRITE_KEY_STORE); } catch {} },
+  has: (): boolean => writeKey.get().length > 0,
+};
+
+/** A write failed for a reason the user can fix by supplying a different key. */
+export class WriteKeyError extends Error {
+  constructor(message: string, readonly recoverable = true) {
+    super(message);
+    this.name = "WriteKeyError";
+  }
+}
+
+async function request<T>(
+  path: string,
+  init: RequestInit = {},
+  extraHeaders?: Record<string, string>,
+): Promise<T> {
   let r: Response;
   try {
-    r = await fetch(`${API}${path}`, { cache: "no-store", headers: HEADERS, ...init });
+    // init is spread before headers on purpose: an earlier version spread it
+    // last, so any caller passing its own headers silently dropped HEADERS.
+    r = await fetch(`${API}${path}`, {
+      cache: "no-store",
+      ...init,
+      headers: { ...HEADERS, ...extraHeaders, ...(init.headers as Record<string, string>) },
+    });
   } catch {
     // A network-level failure here is usually one of three things, and the
     // message should say so rather than "Failed to fetch".
@@ -19,12 +60,51 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       "(a page served over https cannot call an http endpoint)."
     );
   }
-  if (!r.ok) throw new Error((await r.text().catch(() => "")) || r.statusText);
+  if (!r.ok) {
+    const raw = (await r.text().catch(() => "")) || r.statusText;
+    // FastAPI wraps every error as {"detail": "..."}. Showing the envelope
+    // puts raw JSON in front of the user, so unwrap it when it is there.
+    let body = raw;
+    try {
+      const parsed = JSON.parse(raw);
+      if (typeof parsed?.detail === "string") body = parsed.detail;
+      else if (Array.isArray(parsed?.detail)) {
+        // 422 from FastAPI's own validation: a list of per-field errors.
+        body = parsed.detail
+          .map((d: { loc?: unknown[]; msg?: string }) =>
+            `${d.loc?.slice(1).join(".") ?? "input"}: ${d.msg ?? "invalid"}`)
+          .join("; ");
+      }
+    } catch {
+      // Not JSON (an HTML error page, a tunnel interstitial). Keep the text.
+    }
+    // The backend distinguishes "you sent the wrong key" from "this server has
+    // no key configured, so writing is switched off". They need different
+    // fixes, so they get different messages.
+    if (r.status === 401) {
+      throw new WriteKeyError("That write key was rejected. Check it and try again.");
+    }
+    if (r.status === 503) {
+      throw new WriteKeyError(
+        "Writes are switched off on the engine: it has no WRITE_KEY configured. " +
+        "Set one in the backend environment and restart it.",
+        false,
+      );
+    }
+    throw new Error(body);
+  }
   return r.json();
 }
 
 const get = <T,>(path: string) => request<T>(path);
 const post = <T,>(path: string) => request<T>(path, { method: "POST" });
+
+/** POST to an endpoint guarded by the write key. */
+const postWrite = <T,>(path: string) => {
+  const key = writeKey.get();
+  if (!key) throw new WriteKeyError("A write key is needed to record a trade.");
+  return request<T>(path, { method: "POST" }, { "X-Write-Key": key });
+};
 
 export const api = {
   marketStructure: () => get<{ sectors: Record<string, string[]> }>("/market-structure"),
@@ -43,6 +123,31 @@ export const api = {
   thesisCheck: (t: string) => get<ThesisCheck>(`/thesis/${t}/check`),
   newsStreams: (t: string, limit = 6) => get<NewsStreams>(`/news/${t}?limit=${limit}`),
   today: () => get<Digest>("/today"),
+
+  recordTransaction: (t: TradeInput) => {
+    const q = new URLSearchParams({
+      ticker: withNS(t.ticker),
+      txn_type: t.txn_type,
+      quantity: String(t.quantity),
+      price: String(t.price),
+    });
+    if (t.txn_date) q.set("txn_date", t.txn_date);
+    if (t.fees) q.set("fees", String(t.fees));
+    if (t.notes) q.set("notes", t.notes);
+    return postWrite<{ status: string; positions: Position[] }>(
+      `/portfolio/transaction?${q.toString()}`,
+    );
+  },
+};
+
+export type TradeInput = {
+  ticker: string;
+  txn_type: "BUY" | "SELL";
+  quantity: number;
+  price: number;
+  txn_date?: string;
+  fees?: number;
+  notes?: string;
 };
 
 // --- types -----------------------------------------------------------------

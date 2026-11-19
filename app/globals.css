@@ -73,6 +73,33 @@
   }
 
   .hairline { @apply border-t border-ink-600; }
+
+  /* Form primitives. The only data entry in the app is the trade form, but
+     it is the one place where a mistyped number corrupts every derived
+     number downstream, so it gets real affordances rather than bare inputs. */
+  .field {
+    @apply w-full bg-ink-900 border border-ink-600 rounded-lg px-3 py-2
+           text-[13px] text-chalk placeholder:text-chalk-faint
+           outline-none transition-colors
+           focus:border-brass/70 focus:ring-2 focus:ring-brass/15;
+  }
+  .field-invalid {
+    @apply border-down/60 focus:border-down focus:ring-down/15;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2
+           text-[13px] font-semibold transition-all duration-200
+           disabled:opacity-45 disabled:cursor-not-allowed;
+  }
+  .btn-primary {
+    @apply btn bg-brass text-ink-900 hover:bg-brass-bright
+           active:scale-[.98] shadow-lg shadow-brass/10;
+  }
+  .btn-ghost {
+    @apply btn border border-ink-600 text-chalk-soft
+           hover:border-ink-500 hover:text-chalk active:scale-[.98];
+  }
 }
 
 @layer utilities {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Briefcase, Clock, PieChart as PieIcon, Scale, TrendingUp, Wallet,
@@ -17,6 +17,7 @@ import {
 } from "../components/ui";
 import ExitReviewPanel from "../components/ExitReview";
 import Term from "../components/Term";
+import TradeForm from "../components/TradeForm";
 
 const SLICE = ["#E0A548", "#3FB98C", "#6B9BD1", "#C98BC0", "#E5915A", "#7FB8A4"];
 
@@ -27,7 +28,10 @@ export default function Portfolio() {
   const [warnings, setWarnings] = useState<string[]>([]);
   const [exits, setExits] = useState<ExitReview | null>(null);
 
-  useEffect(() => {
+  // Hoisted out of the effect so recording a trade can replay it. Every number
+  // on this page is derived from the transaction list, so one new transaction
+  // invalidates all of them, not just the holdings table.
+  const load = useCallback(() => {
     api.positions()
       .then((r) => { setPositions(r.positions); setWarnings(r.warnings ?? []); })
       .catch(() => setPositions([]));
@@ -36,6 +40,8 @@ export default function Portfolio() {
     api.exitReview().then(setExits)
       .catch(() => setExits({ positions: [], policy: {}, note: "" }));
   }, []);
+
+  useEffect(() => { load(); }, [load]);
 
   const allocation = useMemo(
     () => (positions ?? [])
@@ -66,12 +72,7 @@ export default function Portfolio() {
           <Empty icon={Briefcase} title="No positions recorded"
             body="Transactions are the only stored truth here — positions, cost basis and tax terms are all derived by replaying them, so a correction later fixes every past number." />
           <div className="px-6 pb-8 max-w-md mx-auto">
-            <div className="label mb-2">Record a buy</div>
-            <pre className="p-3.5 rounded-lg bg-ink-900 border border-ink-600 overflow-x-auto
-                            font-mono text-[11px] text-chalk-soft leading-relaxed">
-{`py -3.13 portfolio.py --buy RELIANCE.NS \\
-  --qty 10 --price 1290.00 --date 2026-08-15`}
-            </pre>
+            <TradeForm onRecorded={load} />
             <p className="mt-3 text-[10px] text-chalk-dim leading-relaxed">
               A sell larger than your holding is rejected at entry rather than silently
               corrupting the numbers downstream.
@@ -178,6 +179,10 @@ export default function Portfolio() {
             </Panel>
 
             <div className="space-y-5">
+              <div className="animate-fade-up">
+                <TradeForm onRecorded={load} held={(positions ?? []).map((p) => p.ticker)} />
+              </div>
+
               {/* Exit review — the panel you act on */}
               <div className="animate-fade-up">
                 <ExitReviewPanel data={exits} />
