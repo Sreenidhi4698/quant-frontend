@@ -126,7 +126,9 @@ export default function Screener() {
                     <tr key={p.ticker} className="group hover:bg-ink-700/45 transition-colors">
                       <td className="px-4 py-2.5 num text-xs text-chalk-dim">{p.rank_pos}</td>
                       <td className="px-4 py-2.5">
-                        <Link href={`/stock/${encodeURIComponent(p.ticker)}`}
+                        {/* prefetch off -- see the note in app/page.tsx. The screener
+                            lists far more rows, so it matters more here. */}
+                        <Link href={`/stock/${encodeURIComponent(p.ticker)}`} prefetch={false}
                           className="font-mono text-[13px] font-bold text-chalk hover:text-brass transition-colors">
                           {p.ticker.replace(".NS", "")}
                         </Link>
@@ -149,7 +151,8 @@ export default function Screener() {
                         {p.hit_rate != null ? `${(p.hit_rate * 100).toFixed(0)}%` : "—"}
                       </td>
                       <td className="pr-3">
-                        <Link href={`/stock/${encodeURIComponent(p.ticker)}`} aria-label={`Open ${p.ticker}`}>
+                        <Link href={`/stock/${encodeURIComponent(p.ticker)}`} prefetch={false}
+                              aria-label={`Open ${p.ticker}`}>
                           <ArrowUpRight size={13}
                             className="text-chalk-dim group-hover:text-brass transition-colors" />
                         </Link>

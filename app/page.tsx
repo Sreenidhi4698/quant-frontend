@@ -121,7 +121,11 @@ export default function Overview() {
             <ul className="divide-y divide-ink-600">
               {picks.map((p, i) => (
                 <li key={p.ticker} style={{ animationDelay: `${i * 45}ms` }} className="animate-fade-up">
-                  <Link href={`/stock/${encodeURIComponent(p.ticker)}`}
+                  {/* prefetch off: /stock/[ticker] is a dynamic route, so every link
+                      in view triggers a server render and a round of API calls before
+                      anyone clicks anything. Eight rows meant eight of them per page
+                      load, against a database billed per request. */}
+                  <Link href={`/stock/${encodeURIComponent(p.ticker)}`} prefetch={false}
                     className="group flex items-center gap-4 px-5 py-3.5 hover:bg-ink-700/45 transition-colors">
                     <span className="num text-xs font-bold text-chalk-dim w-6 shrink-0
                                      group-hover:text-brass transition-colors">
