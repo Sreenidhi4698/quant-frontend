@@ -6,12 +6,14 @@ import {
   ArrowUpRight, Briefcase, ChevronRight, Flame, Gauge, Info, Lock, Target, TrendingUp,
 } from "lucide-react";
 import {
-  api, compactInr, pct, WriteKeyError, type PortfolioSummary, type Pick, type Scorecard,
+  api, compactInr, pct, WriteKeyError, type NextDayRecord, type PortfolioSummary, type Pick,
+  type Scorecard,
 } from "./lib/api";
 import {
   Chip, CountUp, Delta, Empty, LiveDot, Panel, PanelHead, Skeleton, SkeletonPanel, Stat,
 } from "./components/ui";
 import Term from "./components/Term";
+import { NextDayRecordPanel } from "./components/NextDay";
 
 export default function Overview() {
   const [picks, setPicks] = useState<Pick[] | null>(null);
@@ -19,6 +21,7 @@ export default function Overview() {
   const [card, setCard] = useState<Scorecard | null>(null);
   const [pf, setPf] = useState<PortfolioSummary | null>(null);
   const [pfLocked, setPfLocked] = useState(false);
+  const [ranges, setRanges] = useState<NextDayRecord | null>(null);
 
   useEffect(() => {
     setPicks(null);
@@ -27,6 +30,7 @@ export default function Overview() {
 
   useEffect(() => {
     api.scorecard().then(setCard).catch(() => setCard({ status: "no_data" }));
+    api.nextDayRecord().then(setRanges).catch(() => setRanges(null));
     api.portfolioSummary().then(setPf).catch((e) => setPfLocked(e instanceof WriteKeyError));
   }, []);
 
@@ -170,6 +174,8 @@ export default function Overview() {
         </Panel>
 
         <div className="space-y-5">
+          <NextDayRecordPanel data={ranges} />
+
           {/* Portfolio glance */}
           <Panel className="overflow-hidden animate-fade-up">
             <PanelHead icon={Briefcase} title="Your portfolio" right={

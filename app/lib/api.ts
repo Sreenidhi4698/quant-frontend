@@ -131,6 +131,8 @@ export const api = {
   thesis: (t: string) => get<ThesisResponse>(`/thesis/${t}`),
   thesisCheck: (t: string) => get<ThesisCheck>(`/thesis/${t}/check`),
   newsStreams: (t: string, limit = 6) => get<NewsStreams>(`/news/${t}?limit=${limit}`),
+  nextDay: (t: string) => get<NextDay>(`/next-day/${t}`),
+  nextDayRecord: () => get<NextDayRecord>("/next-day"),
   today: () => getMaybeOwner<Digest>("/today"),
 
   recordTransaction: (t: TradeInput) => {
@@ -205,6 +207,24 @@ export type HorizonStats = {
   rank_ic: number | null; rank_ic_stability: number | null; decile_spread: number | null;
 };
 export type Scorecard = { status: string; message?: string; horizons?: Record<string, HorizonStats> };
+
+type RangePrices = {
+  as_of: string; base_close: number; low: number; high: number;
+  low_return: number; high_return: number;
+};
+export type NextDay = {
+  ticker: string; available: boolean; target: number; awaiting_grade?: boolean;
+  forecast?: RangePrices;
+  history?: (RangePrices & {
+    target_date: string; actual: number; actual_return: number; inside: boolean;
+  })[];
+  scored?: number; coverage?: number | null;
+};
+type RangeStats = { days: number; coverage: number; half_width: number; worst_day: number };
+export type NextDayRecord = { target: number; backtest: RangeStats } & (
+  | { status: "no_data" }
+  | ({ status: "ok"; n: number } & RangeStats)
+);
 
 export type Fundamentals = {
   ticker: string;

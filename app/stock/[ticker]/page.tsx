@@ -9,7 +9,7 @@ import {
 import {
   api, inr, pct,
   type AssetData, type Fundamentals, type Scorecard,
-  type NewsStreams, type ThesisCheck, type ThesisResponse, type TickerRanking,
+  type NewsStreams, type NextDay, type ThesisCheck, type ThesisResponse, type TickerRanking,
 } from "../../lib/api";
 import {
   Chip, CountUp, Delta, Empty, Panel, PanelHead, RankMeter, Skeleton, SkeletonPanel, Stat,
@@ -18,6 +18,7 @@ import { AttributionBars, PriceChart } from "../../components/charts";
 import FundamentalsPanel from "../../components/Fundamentals";
 import ThesisPanel from "../../components/Thesis";
 import NewsStreamsPanel from "../../components/NewsStreams";
+import { NextDayPanel } from "../../components/NextDay";
 
 const STAGES = [
   "Fetching price history",
@@ -38,13 +39,14 @@ export default function StockPage() {
   const [thesis, setThesis] = useState<ThesisResponse | null>(null);
   const [tcheck, setTcheck] = useState<ThesisCheck | null>(null);
   const [news, setNews] = useState<NewsStreams | null>(null);
+  const [nextDay, setNextDay] = useState<NextDay | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [stage, setStage] = useState(0);
   const [preparing, setPreparing] = useState(false);
 
   const load = useCallback(async () => {
     setError(null); setData(null); setRank(null); setFund(null);
-    setThesis(null); setTcheck(null); setNews(null);
+    setThesis(null); setTcheck(null); setNews(null); setNextDay(null);
     try {
       // Try the cache first; only pay for the JIT pipeline if it is missing.
       let asset: AssetData | null = null;
@@ -67,6 +69,8 @@ export default function StockPage() {
         return;
       }
       setData({ ...asset, chart_data: [...asset.chart_data].reverse() });
+      api.nextDay(ticker).then(setNextDay)
+        .catch(() => setNextDay({ ticker, available: false, target: 0.9 }));
       api.tickerRanking(ticker).then(setRank).catch(() => setRank(null));
       api.tickerScorecard(ticker).then(setCard).catch(() => setCard(null));
       api.fundamentals(ticker).then(setFund)
@@ -201,6 +205,10 @@ export default function StockPage() {
           </div>
         </div>
       </header>
+
+      <section className="mb-5 animate-fade-up">
+        <NextDayPanel data={nextDay} />
+      </section>
 
       {/* Forecast strip — each number sits next to its own record */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6 stagger">

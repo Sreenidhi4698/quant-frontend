@@ -67,6 +67,20 @@ export const GLOSSARY: Record<string, Definition> = {
     short: "Tested only on data the method never saw while it was being built.",
     more: "Results measured on data a model was fitted to always look better than reality. Every performance figure in this app is measured out of sample.",
   },
+  nextDayRange: {
+    term: "Next-day range",
+    short: "Two prices that the next closing price should fall between, about 9 times out of 10.",
+    more: "It is wide for stocks that have been jumping around and narrow for calm ones. About 1 time in 10 the price should land outside, and on days when the whole market jumps, many more will.",
+  },
+  coverage: {
+    term: "Landed inside",
+    short: "How often the real price ended up inside the predicted range. The goal is 90%.",
+    more: "Higher is not better: 100% would mean the ranges are too wide to be useful. The aim is to stay at 90% while making them narrower.",
+  },
+  rangeWidth: {
+    term: "Typical range",
+    short: "How far above or below today's price the range usually reaches. Smaller is more useful.",
+  },
   mae: {
     term: "Average error",
     short: "How far the predictions landed from the real answer, on average, ignoring direction.",
