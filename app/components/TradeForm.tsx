@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, KeyRound, Loader2, Plus, X } from "lucide-react";
+import { Check, Loader2, Plus, X } from "lucide-react";
 import { api, inr, withNS, writeKey, WriteKeyError, type TradeInput } from "../lib/api";
 import { Panel, PanelHead } from "./ui";
+import KeyPrompt from "./KeyPrompt";
 import Term from "./Term";
 
 /**
@@ -30,11 +31,13 @@ const todayISO = () => {
 type Props = {
   /** Called after a trade is accepted, so the page can refetch. */
   onRecorded?: () => void;
+  /** Called after the key is forgotten, so the page can hide what it unlocked. */
+  onForget?: () => void;
   /** Tickers already held — offered as suggestions for a sell. */
   held?: string[];
 };
 
-export default function TradeForm({ onRecorded, held = [] }: Props) {
+export default function TradeForm({ onRecorded, onForget, held = [] }: Props) {
   const [open, setOpen] = useState(false);
   const [side, setSide] = useState<"BUY" | "SELL">("BUY");
   const [ticker, setTicker] = useState("");
@@ -44,7 +47,6 @@ export default function TradeForm({ onRecorded, held = [] }: Props) {
   const [fees, setFees] = useState("");
   const [notes, setNotes] = useState("");
 
-  const [keyInput, setKeyInput] = useState("");
   const [needsKey, setNeedsKey] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -121,7 +123,7 @@ export default function TradeForm({ onRecorded, held = [] }: Props) {
         setError(e.message);
         // Only re-prompt if a different key could fix it. If the engine has no
         // key configured at all, asking for one again is a dead end.
-        if (e.recoverable) { setNeedsKey(true); setKeyInput(""); }
+        if (e.recoverable) setNeedsKey(true);
       } else {
         setError(e instanceof Error ? e.message : "Could not record the trade.");
       }
@@ -222,24 +224,7 @@ export default function TradeForm({ onRecorded, held = [] }: Props) {
 
         {/* Write key — asked for only when there isn't a usable one. */}
         {needsKey && (
-          <div className="p-3.5 rounded-lg border border-brass/35 bg-brass-wash space-y-2.5">
-            <div className="flex items-center gap-2">
-              <KeyRound size={13} className="text-brass shrink-0" />
-              <span className="label text-brass">Write key</span>
-            </div>
-            <p className="text-[11px] text-chalk-soft leading-relaxed">
-              Reading is open; writing needs the key set as <span className="num">WRITE_KEY</span> on
-              the engine. It is stored in this browser only — never in the deployment, which would
-              publish it to anyone who opens the site.
-            </p>
-            <input className="field font-mono" type="password" autoComplete="off"
-              placeholder="Paste the write key" value={keyInput}
-              onChange={(e) => setKeyInput(e.target.value)} />
-            <button className="btn-ghost w-full" disabled={!keyInput.trim()}
-              onClick={() => { writeKey.set(keyInput); setKeyInput(""); setNeedsKey(false); setError(null); }}>
-              Save key to this browser
-            </button>
-          </div>
+          <KeyPrompt onSaved={() => { setNeedsKey(false); setError(null); }} />
         )}
 
         {error && (
@@ -284,7 +269,7 @@ export default function TradeForm({ onRecorded, held = [] }: Props) {
         {writeKey.has() && !needsKey && (
           <button
             className="w-full text-[10px] text-chalk-dim hover:text-chalk-faint transition-colors"
-            onClick={() => { writeKey.clear(); setNeedsKey(true); }}>
+            onClick={() => { writeKey.clear(); setNeedsKey(true); onForget?.(); }}>
             Forget the write key on this device
           </button>
         )}

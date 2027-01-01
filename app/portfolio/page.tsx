@@ -3,19 +3,20 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  Briefcase, Clock, PieChart as PieIcon, Scale, TrendingUp, Wallet,
+  Briefcase, Clock, Lock, PieChart as PieIcon, Scale, TrendingUp, Wallet,
 } from "lucide-react";
 import {
   Cell, Pie, PieChart, ResponsiveContainer, Tooltip,
 } from "recharts";
 import {
-  api, compactInr, inr, pct,
+  api, compactInr, inr, pct, writeKey, WriteKeyError,
   type ExitReview, type PortfolioSummary, type Position, type RealisedRow,
 } from "../lib/api";
 import {
   Chip, CountUp, Delta, Empty, Panel, PanelHead, Skeleton, Stat,
 } from "../components/ui";
 import ExitReviewPanel from "../components/ExitReview";
+import KeyPrompt from "../components/KeyPrompt";
 import Term from "../components/Term";
 import TradeForm from "../components/TradeForm";
 
@@ -27,14 +28,17 @@ export default function Portfolio() {
   const [realised, setRealised] = useState<RealisedRow[]>([]);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [exits, setExits] = useState<ExitReview | null>(null);
+  const [locked, setLocked] = useState<WriteKeyError | null>(null);
 
   // Hoisted out of the effect so recording a trade can replay it. Every number
   // on this page is derived from the transaction list, so one new transaction
   // invalidates all of them, not just the holdings table.
   const load = useCallback(() => {
     api.positions()
-      .then((r) => { setPositions(r.positions); setWarnings(r.warnings ?? []); })
-      .catch(() => setPositions([]));
+      .then((r) => { setLocked(null); setPositions(r.positions); setWarnings(r.warnings ?? []); })
+      // Locked is not empty: saying "no positions" to someone who simply has not
+      // entered the key would read as their history having vanished.
+      .catch((e) => (e instanceof WriteKeyError ? setLocked(e) : setPositions([])));
     api.portfolioSummary().then(setSummary).catch(() => setSummary(null));
     api.realised().then((r) => setRealised(r.realised ?? [])).catch(() => setRealised([]));
     api.exitReview().then(setExits)
@@ -67,12 +71,23 @@ export default function Portfolio() {
         </p>
       </header>
 
-      {empty ? (
+      {locked ? (
+        <Panel className="animate-fade-up">
+          <Empty icon={Lock} title="Your portfolio is private"
+            body={writeKey.has() || !locked.recoverable ? locked.message
+              : "Only you can see what you hold. Enter your key once on this device to open it."} />
+          {locked.recoverable && (
+            <div className="px-6 pb-8 max-w-md mx-auto">
+              <KeyPrompt onSaved={load} />
+            </div>
+          )}
+        </Panel>
+      ) : empty ? (
         <Panel className="animate-fade-up">
           <Empty icon={Briefcase} title="No positions recorded"
             body="Transactions are the only stored truth here — positions, cost basis and tax terms are all derived by replaying them, so a correction later fixes every past number." />
           <div className="px-6 pb-8 max-w-md mx-auto">
-            <TradeForm onRecorded={load} />
+            <TradeForm onRecorded={load} onForget={load} />
             <p className="mt-3 text-[10px] text-chalk-dim leading-relaxed">
               A sell larger than your holding is rejected at entry rather than silently
               corrupting the numbers downstream.
@@ -180,7 +195,7 @@ export default function Portfolio() {
 
             <div className="space-y-5">
               <div className="animate-fade-up">
-                <TradeForm onRecorded={load} held={(positions ?? []).map((p) => p.ticker)} />
+                <TradeForm onRecorded={load} onForget={load} held={(positions ?? []).map((p) => p.ticker)} />
               </div>
 
               {/* Exit review — the panel you act on */}

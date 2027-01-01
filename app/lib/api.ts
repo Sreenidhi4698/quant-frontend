@@ -6,7 +6,9 @@ const API = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000/api";
 // is worth sending unconditionally. It is ignored by every other host.
 const HEADERS: HeadersInit = { "ngrok-skip-browser-warning": "true" };
 
-// --- write access ----------------------------------------------------------
+// --- owner access ----------------------------------------------------------
+// One key covers recording trades and seeing holdings. Market data is open.
+//
 // The write key lives in this browser, not in the deployment.
 //
 // It cannot go in NEXT_PUBLIC_WRITE_KEY: those values are inlined into the
@@ -29,7 +31,7 @@ export const writeKey = {
   has: (): boolean => writeKey.get().length > 0,
 };
 
-/** A write failed for a reason the user can fix by supplying a different key. */
+/** Refused for want of the key. Recoverable when a different key could fix it. */
 export class WriteKeyError extends Error {
   constructor(message: string, readonly recoverable = true) {
     super(message);
@@ -86,7 +88,7 @@ async function request<T>(
     }
     if (r.status === 503) {
       throw new WriteKeyError(
-        "Writes are switched off on the engine: it has no WRITE_KEY configured. " +
+        "Your portfolio is locked on the engine: it has no WRITE_KEY configured. " +
         "Set one in the backend environment and restart it.",
         false,
       );
@@ -99,11 +101,18 @@ async function request<T>(
 const get = <T,>(path: string) => request<T>(path);
 const post = <T,>(path: string) => request<T>(path, { method: "POST" });
 
-/** POST to an endpoint guarded by the write key. */
-const postWrite = <T,>(path: string) => {
+/** Call an endpoint that refuses anyone without the key. */
+async function guarded<T>(path: string, init: RequestInit = {}): Promise<T> {
   const key = writeKey.get();
-  if (!key) throw new WriteKeyError("A write key is needed to record a trade.");
-  return request<T>(path, { method: "POST" }, { "X-Write-Key": key });
+  if (!key) throw new WriteKeyError("The write key is needed for this.");
+  return request<T>(path, init, { "X-Write-Key": key });
+}
+const postWrite = <T,>(path: string) => guarded<T>(path, { method: "POST" });
+
+/** Call an open endpoint that says more to the owner. */
+const getMaybeOwner = <T,>(path: string) => {
+  const key = writeKey.get();
+  return request<T>(path, {}, key ? { "X-Write-Key": key } : undefined);
 };
 
 export const api = {
@@ -114,15 +123,15 @@ export const api = {
   jitTrigger: (t: string) => post<{ status: string; message: string }>(`/asset/jit-trigger/${t}`),
   scorecard: () => get<Scorecard>("/scorecard"),
   tickerScorecard: (t: string) => get<Scorecard>(`/scorecard/${t}`),
-  positions: () => get<{ positions: Position[]; warnings: string[] }>("/portfolio/positions"),
-  portfolioSummary: () => get<PortfolioSummary>("/portfolio/summary"),
-  realised: () => get<{ realised: RealisedRow[] }>("/portfolio/realised"),
+  positions: () => guarded<{ positions: Position[]; warnings: string[] }>("/portfolio/positions"),
+  portfolioSummary: () => guarded<PortfolioSummary>("/portfolio/summary"),
+  realised: () => guarded<{ realised: RealisedRow[] }>("/portfolio/realised"),
   fundamentals: (t: string) => get<Fundamentals>(`/fundamentals/${t}`),
-  exitReview: () => get<ExitReview>("/exits/review"),
+  exitReview: () => guarded<ExitReview>("/exits/review"),
   thesis: (t: string) => get<ThesisResponse>(`/thesis/${t}`),
   thesisCheck: (t: string) => get<ThesisCheck>(`/thesis/${t}/check`),
   newsStreams: (t: string, limit = 6) => get<NewsStreams>(`/news/${t}?limit=${limit}`),
-  today: () => get<Digest>("/today"),
+  today: () => getMaybeOwner<Digest>("/today"),
 
   recordTransaction: (t: TradeInput) => {
     const q = new URLSearchParams({
@@ -215,7 +224,8 @@ export type DigestItem = {
 export type Digest = {
   as_of: string | null; generated_at: string;
   needs_attention: number; quiet: boolean;
-  tracking_positions: number; items: DigestItem[];
+  /** null when the key was missing or wrong, so holdings were left out. */
+  tracking_positions: number | null; items: DigestItem[];
 };
 
 export type Pillar = { score: number | null; validated: boolean; evidence: string[] };

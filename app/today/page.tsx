@@ -117,9 +117,10 @@ export default function Today() {
                   Nothing needs your attention
                 </p>
                 <p className="text-[12px] text-chalk-soft leading-relaxed">
-                  No sell signals on your holdings, no broken cases, and the
-                  nightly job ran. This is the normal state — the ranking is
-                  built on{" "}
+                  {d.tracking_positions === null
+                    ? "The nightly job ran."
+                    : "No sell signals on your holdings, no broken cases, and the nightly job ran."}{" "}
+                  This is the normal state — the ranking is built on{" "}
                   <Term k="momentum">12-month momentum</Term>, which barely
                   moves overnight by design.
                 </p>
@@ -145,6 +146,15 @@ export default function Today() {
                 {rest.map((i, n) => <Item key={n} item={i} />)}
               </div>
             </section>
+          )}
+
+          {d.tracking_positions === null && (
+            <p className="text-[12px] text-chalk-faint leading-relaxed animate-fade-up">
+              Alerts about your own holdings are private and not shown here.{" "}
+              <Link href="/portfolio" className="text-brass hover:text-brass-bright transition-colors">
+                Unlock them on the Portfolio page
+              </Link>.
+            </p>
           )}
 
           {d.tracking_positions === 0 && (

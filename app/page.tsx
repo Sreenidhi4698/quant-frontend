@@ -3,10 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  ArrowUpRight, Briefcase, ChevronRight, Flame, Gauge, Info, Target, TrendingUp,
+  ArrowUpRight, Briefcase, ChevronRight, Flame, Gauge, Info, Lock, Target, TrendingUp,
 } from "lucide-react";
 import {
-  api, compactInr, pct, type PortfolioSummary, type Pick, type Scorecard,
+  api, compactInr, pct, WriteKeyError, type PortfolioSummary, type Pick, type Scorecard,
 } from "./lib/api";
 import {
   Chip, CountUp, Delta, Empty, LiveDot, Panel, PanelHead, Skeleton, SkeletonPanel, Stat,
@@ -18,6 +18,7 @@ export default function Overview() {
   const [horizon, setHorizon] = useState<7 | 30>(30);
   const [card, setCard] = useState<Scorecard | null>(null);
   const [pf, setPf] = useState<PortfolioSummary | null>(null);
+  const [pfLocked, setPfLocked] = useState(false);
 
   useEffect(() => {
     setPicks(null);
@@ -26,7 +27,7 @@ export default function Overview() {
 
   useEffect(() => {
     api.scorecard().then(setCard).catch(() => setCard({ status: "no_data" }));
-    api.portfolioSummary().then(setPf).catch(() => setPf(null));
+    api.portfolioSummary().then(setPf).catch((e) => setPfLocked(e instanceof WriteKeyError));
   }, []);
 
   const live = card?.status === "ok" ? card.horizons?.[String(horizon)] : undefined;
@@ -202,8 +203,11 @@ export default function Overview() {
                 </div>
               </div>
             ) : (
-              <Empty icon={Briefcase} title="Nothing tracked yet"
-                body="Record a buy and this fills with live cost basis, P&L and tax lots."
+              <Empty icon={pfLocked ? Lock : Briefcase}
+                title={pfLocked ? "Private" : "Nothing tracked yet"}
+                body={pfLocked
+                  ? "Holdings are only shown to the owner. Open the portfolio to enter your key."
+                  : "Record a buy and this fills with live cost basis, P&L and tax lots."}
                 action={
                   <Link href="/portfolio"
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-brass text-ink
