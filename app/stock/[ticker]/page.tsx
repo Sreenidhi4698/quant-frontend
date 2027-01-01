@@ -18,6 +18,7 @@ import { AttributionBars, PriceChart } from "../../components/charts";
 import FundamentalsPanel from "../../components/Fundamentals";
 import ThesisPanel from "../../components/Thesis";
 import NewsStreamsPanel from "../../components/NewsStreams";
+import WorldLinksPanel from "../../components/WorldLinks";
 import { NextDayPanel } from "../../components/NextDay";
 
 const STAGES = [
@@ -286,7 +287,12 @@ export default function StockPage() {
           </div>
         </Panel>
 
-        {/* News — company, sector, world */}
+        {/* World events */}
+        <div className="lg:col-span-2 animate-fade-up">
+          <WorldLinksPanel data={news} />
+        </div>
+
+        {/* News — company, official, sector, world */}
         <div className="lg:col-span-3 animate-fade-up">
           <NewsStreamsPanel data={news} />
         </div>

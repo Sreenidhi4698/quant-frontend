@@ -72,6 +72,16 @@ export const GLOSSARY: Record<string, Definition> = {
     short: "Two prices that the next closing price should fall between, about 9 times out of 10.",
     more: "It is wide for stocks that have been jumping around and narrow for calm ones. About 1 time in 10 the price should land outside, and on days when the whole market jumps, many more will.",
   },
+  resultsDay: {
+    term: "Results day",
+    short: "The day a company publishes its sales and profit for the last three months.",
+    more: "Prices jump about twice as far as usual right after results. In testing, ranges that ignored the date held only 65% of the time then; ranges that allow for it held 89%.",
+  },
+  worldLink: {
+    term: "Measured link",
+    short: "A world price, like oil, that this stock has reliably followed or moved against.",
+    more: "With hundreds of stocks and several world prices, some pairs match by luck. A link is shown only if it is too strong to be luck and points the same way in both the older and the newer half of the data.",
+  },
   coverage: {
     term: "Landed inside",
     short: "How often the real price ended up inside the predicted range. The goal is 90%.",

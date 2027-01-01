@@ -1,25 +1,36 @@
 "use client";
 
 import React, { useState } from "react";
-import { Building2, ExternalLink, Globe, Info, Layers, Newspaper } from "lucide-react";
-import type { NewsStreams as NS, NewsItem } from "../lib/api";
+import { Building2, ExternalLink, FileText, Globe, Info, Layers, Newspaper } from "lucide-react";
+import type { Filing, NewsStreams as NS, NewsItem } from "../lib/api";
 import { Chip, Empty, Panel, PanelHead, Skeleton } from "./ui";
 
-type StreamKey = "company" | "sector_news" | "world";
+type StreamKey = "company" | "filings" | "sector_news" | "world";
 
 const STREAMS: { key: StreamKey; label: string; icon: React.ElementType; blurb: string }[] = [
   { key: "company", label: "Company", icon: Building2,
     blurb: "Headlines naming this company." },
+  { key: "filings", label: "Official", icon: FileText,
+    blurb: "Announcements the company made to the stock exchange (NSE)." },
   { key: "sector_news", label: "Sector", icon: Layers,
     blurb: "Shared across every stock in this sector." },
   { key: "world", label: "World", icon: Globe,
-    blurb: "Macro topics matched to this sector by sensitivity." },
+    blurb: "" },
 ];
 
 function toneOf(s: number | null | undefined) {
   if (s == null) return "neutral" as const;
   return s > 0.15 ? ("up" as const) : s < -0.15 ? ("down" as const) : ("neutral" as const);
 }
+
+const day = (iso?: string) => iso
+  ? new Date(iso.replace(" ", "T")).toLocaleDateString("en-IN", { day: "numeric", month: "short" })
+  : "";
+
+/** An announcement, worded like a headline so one list style serves both. */
+const asItem = (f: Filing): NewsItem => ({
+  title: f.summary || f.subject, publisher: f.summary ? f.subject : "NSE", url: f.url ?? "", published_at: f.filed_at,
+});
 
 function Article({ n }: { n: NewsItem }) {
   return (
@@ -29,7 +40,9 @@ function Article({ n }: { n: NewsItem }) {
         <span className="flex-1 min-w-0">
           <span className="flex items-center gap-2 flex-wrap mb-1">
             {n.topic_label && <Chip tone="brass">{n.topic_label}</Chip>}
-            <span className="text-[10px] text-chalk-dim">{n.publisher ?? "—"}</span>
+            <span className="text-[10px] text-chalk-dim">
+              {[n.publisher, day(n.published_at)].filter(Boolean).join(" · ") || "—"}
+            </span>
           </span>
           <span className="block text-[12.5px] text-chalk-soft group-hover:text-chalk
                            transition-colors leading-snug">
@@ -63,7 +76,7 @@ export default function NewsStreamsPanel({ data }: { data: NS | null }) {
   }
 
   const active = STREAMS.find((s) => s.key === tab)!;
-  const items = (data[tab] ?? []) as NewsItem[];
+  const items = tab === "filings" ? (data.filings ?? []).map(asItem) : data[tab] ?? [];
 
   return (
     <Panel className="overflow-hidden">
@@ -73,14 +86,14 @@ export default function NewsStreamsPanel({ data }: { data: NS | null }) {
             const count = (data[key] ?? []).length;
             return (
               <button key={key} onClick={() => setTab(key)}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md
+                className={`flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-md
                   font-mono text-[10px] font-semibold uppercase tracking-wider
                   transition-colors ${tab === key
                     ? "bg-brass text-ink"
                     : "text-chalk-faint hover:text-chalk"}`}>
-                <Icon size={11} />
+                <Icon size={11} className="hidden sm:block" />
                 {label}
-                <span className={tab === key ? "text-ink/70" : "text-chalk-dim"}>
+                <span className={`hidden sm:inline ${tab === key ? "text-ink/70" : "text-chalk-dim"}`}>
                   {count}
                 </span>
               </button>
@@ -96,8 +109,8 @@ export default function NewsStreamsPanel({ data }: { data: NS | null }) {
       ) : (
         <Empty icon={active.icon} title={`No ${active.label.toLowerCase()} news stored`}
           body={tab === "company"
-            ? "Company headlines arrive with the nightly ingest."
-            : "Run: py -3.13 news_feeds.py --all"} />
+            ? "Every stock is checked each evening. Nothing worth showing was found lately."
+            : "This is checked each evening."} />
       )}
 
       <div className="px-5 py-3 border-t border-ink-600 flex items-start gap-2">
@@ -105,9 +118,9 @@ export default function NewsStreamsPanel({ data }: { data: NS | null }) {
         <p className="text-[10px] text-chalk-dim leading-relaxed">
           {active.blurb}{" "}
           {tab === "world" && data.relevant_topics?.length
-            ? `Topics for ${data.sector ?? "this sector"}: ${data.relevant_topics.join(", ")}. `
-            : ""}
-          {tab === "world" ? data.note : "Tone is scored by FinBERT; it is sentiment, not a price forecast."}
+            ? `Topics: ${data.relevant_topics.join(", ")}. ` : ""}
+          {tab === "world" ? data.note : tab === "filings" ? ""
+            : "Tone is the mood of the headline, not a price forecast."}
         </p>
       </div>
     </Panel>

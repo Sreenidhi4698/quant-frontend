@@ -1,6 +1,6 @@
 "use client";
 
-import { MoveHorizontal } from "lucide-react";
+import { CalendarClock, MoveHorizontal } from "lucide-react";
 import { inr, pct, type NextDay, type NextDayRecord } from "../lib/api";
 import { Chip, Empty, Panel, PanelHead, Skeleton } from "./ui";
 import Term from "./Term";
@@ -73,6 +73,15 @@ export function NextDayPanel({ data }: { data: NextDay | null }) {
               <span className="absolute -top-1 -bottom-1 w-0.5 rounded bg-chalk"
                 style={{ left: `${(-f.low_return / (f.high_return - f.low_return)) * 100}%` }} />
             </div>
+            {data.results && (
+              <p className="mt-3 flex items-start gap-2 text-[11.5px] text-chalk-soft leading-relaxed">
+                <CalendarClock size={13} className="text-brass mt-0.5 shrink-0" />
+                <span>
+                  <Term k="resultsDay">Results</Term> due {day(data.results.date)}.
+                  {data.results.widened && " This range is wider to allow for it."}
+                </span>
+              </p>
+            )}
             <p className="mt-3 text-[11px] text-chalk-dim leading-relaxed">
               The line marks the {day(f.as_of)} close, <span className="num">{inr(f.base_close)}</span>.
               This says how far the price may move, not which way: no up-or-down method

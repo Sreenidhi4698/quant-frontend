@@ -190,8 +190,17 @@ export type NewsItem = {
   sentiment?: number | null; article_sentiment?: number;
   published_at?: string; topic?: string; topic_label?: string;
 };
+export type Filing = {
+  subject: string; summary: string | null; url: string | null; filed_at: string;
+};
+export type WorldLink = {
+  factor: string; label: string; when: string;
+  basis: "stock" | "industry"; peers: string | null;
+  effect: number; weeks: number; week_move: number | null; in_points: boolean;
+};
 export type NewsStreams = {
   ticker: string; sector: string | null;
+  filings?: Filing[]; links?: WorldLink[];
   company: NewsItem[]; sector_news: NewsItem[]; world: NewsItem[];
   relevant_topics: string[]; note: string;
 };
@@ -219,6 +228,7 @@ export type NextDay = {
     target_date: string; actual: number; actual_return: number; inside: boolean;
   })[];
   scored?: number; coverage?: number | null;
+  results?: { date: string; widened: boolean } | null;
 };
 type RangeStats = { days: number; coverage: number; half_width: number; worst_day: number };
 export type NextDayRecord = { target: number; backtest: RangeStats } & (
