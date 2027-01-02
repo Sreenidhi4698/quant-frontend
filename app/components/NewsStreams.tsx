@@ -4,16 +4,17 @@ import React, { useState } from "react";
 import { Building2, ExternalLink, FileText, Globe, Info, Layers, Newspaper } from "lucide-react";
 import type { Filing, NewsStreams as NS, NewsItem } from "../lib/api";
 import { Chip, Empty, Panel, PanelHead, Skeleton } from "./ui";
+import { tone as toneWord } from "../lib/words";
 
 type StreamKey = "company" | "filings" | "sector_news" | "world";
 
 const STREAMS: { key: StreamKey; label: string; icon: React.ElementType; blurb: string }[] = [
   { key: "company", label: "Company", icon: Building2,
-    blurb: "Headlines naming this company." },
+    blurb: "Headlines that name this company." },
   { key: "filings", label: "Official", icon: FileText,
-    blurb: "Announcements the company made to the stock exchange (NSE)." },
-  { key: "sector_news", label: "Sector", icon: Layers,
-    blurb: "Shared across every stock in this sector." },
+    blurb: "What the company itself told the stock exchange." },
+  { key: "sector_news", label: "Industry", icon: Layers,
+    blurb: "News about this whole industry." },
   { key: "world", label: "World", icon: Globe,
     blurb: "" },
 ];
@@ -40,18 +41,19 @@ function Article({ n }: { n: NewsItem }) {
         <span className="flex-1 min-w-0">
           <span className="flex items-center gap-2 flex-wrap mb-1">
             {n.topic_label && <Chip tone="brass">{n.topic_label}</Chip>}
-            <span className="text-[10px] text-chalk-dim">
+            <span className="text-[12px] text-chalk-dim">
               {[n.publisher, day(n.published_at)].filter(Boolean).join(" · ") || "—"}
             </span>
           </span>
-          <span className="block text-[12.5px] text-chalk-soft group-hover:text-chalk
+          <span className="block text-[14px] text-chalk-soft group-hover:text-chalk
                            transition-colors leading-snug">
-            {n.title}
+            {n.publisher && n.title.endsWith(` - ${n.publisher}`)
+              ? n.title.slice(0, -n.publisher.length - 3) : n.title}
           </span>
         </span>
         {n.sentiment != null && (
           <Chip tone={toneOf(n.sentiment)}>
-            {n.sentiment > 0 ? "+" : ""}{n.sentiment.toFixed(2)}
+            {toneWord(n.sentiment)}
           </Chip>
         )}
         <ExternalLink size={12}
@@ -67,7 +69,7 @@ export default function NewsStreamsPanel({ data }: { data: NS | null }) {
   if (!data) {
     return (
       <Panel className="overflow-hidden">
-        <PanelHead icon={Newspaper} title="News" />
+        <PanelHead icon={Newspaper} title="Latest news" />
         <div className="p-5 space-y-3">
           {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-10" />)}
         </div>
@@ -80,14 +82,14 @@ export default function NewsStreamsPanel({ data }: { data: NS | null }) {
 
   return (
     <Panel className="overflow-hidden">
-      <PanelHead icon={Newspaper} title="News" right={
+      <PanelHead icon={Newspaper} title="Latest news" right={
         <div className="flex bg-ink-900 border border-ink-600 rounded-lg p-0.5">
           {STREAMS.map(({ key, label, icon: Icon }) => {
             const count = (data[key] ?? []).length;
             return (
               <button key={key} onClick={() => setTab(key)}
                 className={`flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-md
-                  font-mono text-[10px] font-semibold uppercase tracking-wider
+                  text-[12px] font-semibold
                   transition-colors ${tab === key
                     ? "bg-brass text-ink"
                     : "text-chalk-faint hover:text-chalk"}`}>
@@ -115,12 +117,10 @@ export default function NewsStreamsPanel({ data }: { data: NS | null }) {
 
       <div className="px-5 py-3 border-t border-ink-600 flex items-start gap-2">
         <Info size={11} className="text-chalk-dim mt-0.5 shrink-0" />
-        <p className="text-[10px] text-chalk-dim leading-relaxed">
+        <p className="text-[12px] text-chalk-dim leading-relaxed">
           {active.blurb}{" "}
-          {tab === "world" && data.relevant_topics?.length
-            ? `Topics: ${data.relevant_topics.join(", ")}. ` : ""}
-          {tab === "world" ? data.note : tab === "filings" ? ""
-            : "Tone is the mood of the headline, not a price forecast."}
+          {tab === "world" ? "World news that can move share prices." : tab === "filings" ? ""
+            : "A computer labels each headline good, bad or neutral by its wording, and sometimes gets it wrong."}
         </p>
       </div>
     </Panel>

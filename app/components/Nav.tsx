@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Briefcase, LayoutGrid, ListFilter, Radio, Sun } from "lucide-react";
+import { Bell, Briefcase, GraduationCap, Home, ListFilter } from "lucide-react";
 import SearchCommand from "./SearchCommand";
 
 const LINKS = [
-  { href: "/", label: "Overview", icon: LayoutGrid },
-  { href: "/today", label: "Today", icon: Sun },
-  { href: "/screener", label: "Screener", icon: ListFilter },
-  { href: "/portfolio", label: "Portfolio", icon: Briefcase },
+  { href: "/", label: "Home", icon: Home },
+  { href: "/learn", label: "How it works", icon: GraduationCap },
+  { href: "/screener", label: "All stocks", icon: ListFilter },
+  { href: "/today", label: "Updates", icon: Bell },
+  { href: "/portfolio", label: "My shares", icon: Briefcase },
 ];
 
 export default function Nav() {
@@ -26,7 +27,7 @@ export default function Nav() {
           <Link href="/" className="flex items-center gap-2.5 group">
             <span className="w-7 h-7 rounded-lg bg-brass grid place-items-center shrink-0
                              transition-transform duration-300 group-hover:scale-105">
-              <span className="font-mono text-[13px] font-bold text-ink">N</span>
+              <span className="font-mono text-[14px] font-bold text-ink">N</span>
             </span>
             <span className="font-bold tracking-tight text-[15px] text-chalk">Nexus</span>
           </Link>
@@ -35,7 +36,7 @@ export default function Nav() {
         <nav className="flex-1 px-3 py-4 space-y-1">
           {LINKS.map(({ href, label, icon: Icon }) => (
             <Link key={href} href={href}
-              className={`relative flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-medium
+              className={`relative flex items-center gap-3 px-3 py-2 rounded-lg text-[14px] font-medium
                 transition-colors duration-200
                 ${active(href)
                   ? "text-chalk bg-ink-700"
@@ -50,12 +51,8 @@ export default function Nav() {
         </nav>
 
         <div className="px-5 py-4 border-t border-ink-600 space-y-1">
-          <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-chalk-dim">
-            <Radio size={10} className="text-up" />
-            momentum-v1
-          </div>
-          <p className="text-[10px] text-chalk-dim leading-relaxed">
-            Research tool. Not investment advice.
+          <p className="text-[12px] text-chalk-dim leading-relaxed">
+            A learning project. It is often wrong, and it is not advice on what to buy or sell.
           </p>
         </div>
       </aside>
@@ -66,7 +63,7 @@ export default function Nav() {
         <div className="h-full px-4 sm:px-6 flex items-center gap-4">
           <Link href="/" className="lg:hidden flex items-center gap-2 shrink-0">
             <span className="w-7 h-7 rounded-lg bg-brass grid place-items-center">
-              <span className="font-mono text-[13px] font-bold text-ink">N</span>
+              <span className="font-mono text-[14px] font-bold text-ink">N</span>
             </span>
           </Link>
           <SearchCommand />
@@ -76,10 +73,10 @@ export default function Nav() {
       {/* Mobile tab bar */}
       <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-ink-600
                       bg-ink-900/95 backdrop-blur-xl">
-        <div className="grid grid-cols-4">
+        <div className="grid grid-cols-5">
           {LINKS.map(({ href, label, icon: Icon }) => (
             <Link key={href} href={href}
-              className={`flex flex-col items-center gap-1 py-2.5 text-[10px] font-medium transition-colors
+              className={`flex flex-col items-center gap-1 py-2.5 text-[12px] font-medium transition-colors
                 ${active(href) ? "text-brass" : "text-chalk-dim"}`}>
               <Icon size={17} strokeWidth={2} />
               {label}

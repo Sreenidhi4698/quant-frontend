@@ -228,11 +228,11 @@ export default function TradeForm({ onRecorded, onForget, held = [] }: Props) {
         )}
 
         {error && (
-          <p className="text-[11px] text-down leading-relaxed px-3 py-2 rounded-lg
+          <p className="text-[13px] text-down leading-relaxed px-3 py-2 rounded-lg
                         border border-down/35 bg-down-wash">{error}</p>
         )}
         {done && (
-          <p className="flex items-start gap-2 text-[11px] text-up leading-relaxed px-3 py-2
+          <p className="flex items-start gap-2 text-[13px] text-up leading-relaxed px-3 py-2
                         rounded-lg border border-up/35 bg-up-wash">
             <Check size={13} className="shrink-0 mt-0.5" /> {done}
           </p>
@@ -241,7 +241,7 @@ export default function TradeForm({ onRecorded, onForget, held = [] }: Props) {
         {/* A sell closes tax lots, so it gets a second press. */}
         {confirming ? (
           <div className="space-y-2">
-            <p className="text-[11px] text-chalk-soft leading-relaxed">
+            <p className="text-[13px] text-chalk-soft leading-relaxed">
               Sell <span className="num font-semibold text-chalk">{nQty}</span> of{" "}
               <span className="num font-semibold text-chalk">{withNS(ticker)}</span> at{" "}
               <span className="num font-semibold text-chalk">{inr(nPrice)}</span>? This closes tax
@@ -268,7 +268,7 @@ export default function TradeForm({ onRecorded, onForget, held = [] }: Props) {
 
         {writeKey.has() && !needsKey && (
           <button
-            className="w-full text-[10px] text-chalk-dim hover:text-chalk-faint transition-colors"
+            className="w-full text-[12px] text-chalk-dim hover:text-chalk-faint transition-colors"
             onClick={() => { writeKey.clear(); setNeedsKey(true); onForget?.(); }}>
             Forget the write key on this device
           </button>
@@ -288,8 +288,8 @@ function Field({
       <div className="flex items-baseline justify-between gap-2 mb-1.5">
         <label className="label">{label}</label>
         {error
-          ? <span className="text-[10px] text-down">{error}</span>
-          : hint ? <span className="text-[10px] text-chalk-dim">{hint}</span> : null}
+          ? <span className="text-[12px] text-down">{error}</span>
+          : hint ? <span className="text-[12px] text-chalk-dim">{hint}</span> : null}
       </div>
       {children}
     </div>

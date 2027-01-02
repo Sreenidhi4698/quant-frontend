@@ -116,7 +116,8 @@ const getMaybeOwner = <T,>(path: string) => {
 };
 
 export const api = {
-  marketStructure: () => get<{ sectors: Record<string, string[]> }>("/market-structure"),
+  marketStructure: () => get<{ sectors: Record<string, string[]>; names?: Record<string, string> }>("/market-structure"),
+  outlook: () => get<Outlook>("/outlook"),
   rankings: (horizon = 30, limit = 25) => get<RankingsResponse>(`/rankings?horizon=${horizon}&limit=${limit}`),
   tickerRanking: (t: string) => get<TickerRanking>(`/rankings/${t}`),
   assetData: (t: string) => get<AssetData>(`/asset/data/${t}`),
@@ -229,6 +230,36 @@ export type NextDay = {
   })[];
   scored?: number; coverage?: number | null;
   results?: { date: string; widened: boolean } | null;
+  name?: string | null; industry?: string | null;
+  morning?: Morning | null; morning_record?: MorningRecord;
+};
+
+/** How clearly the overnight news points one way. */
+export type Lean = "clear" | "slight" | "none";
+export type Driver = {
+  key: "us" | "oil"; label: string; move: number; traded: boolean; effect: number;
+  details: { label: string; move: number }[];
+  headlines?: { title: string; publisher: string | null; url: string; published_at: string }[];
+};
+/** The morning update: a direction, and the reasons for it. */
+export type Morning = {
+  target: string; expected_return: number; best: number;
+  low: number; high: number; low_return: number; high_return: number;
+  lean: Lean; follows: number; drivers: Driver[]; usual: number; made_at: string;
+};
+type Direction = Record<Lean | "all", { n: number; right: number | null }>;
+export type MorningRecord = {
+  days: number; coverage: number; half_width: number; direction: Direction;
+};
+export type FamiliarStock = {
+  ticker: string; name: string | null; base_close: number; low: number; high: number;
+  expected_return: number | null; best: number | null; lean: Lean | null;
+};
+export type Outlook = {
+  available: boolean; as_of: string; target: string; awaiting_grade: boolean;
+  market: { expected_return: number; lean: Lean; drivers: Driver[]; usual: number; made_at: string } | null;
+  record: { backtest: MorningRecord; live: { days: number; n: number; coverage: number; direction: Direction } | null };
+  familiar: FamiliarStock[];
 };
 type RangeStats = { days: number; coverage: number; half_width: number; worst_day: number };
 export type NextDayRecord = { target: number; backtest: RangeStats } & (

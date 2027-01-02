@@ -112,13 +112,13 @@ export default function Term({
           className="rounded-xl border border-ink-500 bg-ink-900 shadow-2xl
                      shadow-black/70 p-3.5 animate-slide-down pointer-events-none"
         >
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em]
+          <p className="text-[13px] font-bold
                         text-brass mb-1.5">
             {def.term}
           </p>
-          <p className="text-[12px] text-chalk leading-relaxed">{def.short}</p>
+          <p className="text-[13.5px] text-chalk leading-relaxed">{def.short}</p>
           {def.more && (
-            <p className="text-[11px] text-chalk-faint leading-relaxed mt-2 pt-2
+            <p className="text-[13px] text-chalk-faint leading-relaxed mt-2 pt-2
                           border-t border-ink-600">
               {def.more}
             </p>

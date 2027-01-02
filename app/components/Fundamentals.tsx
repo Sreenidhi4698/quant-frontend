@@ -21,7 +21,7 @@ type Row = {
 
 const GROUPS: { title: string; rows: Row[] }[] = [
   {
-    title: "Valuation",
+    title: "Is it cheap or expensive?",
     rows: [
       { term: "pe", key: "trailing_pe", label: "P/E (trailing)", fmt: (n) => ratio(n, 1), lowerIsBetter: true },
       { term: "forwardPe", key: "forward_pe", label: "P/E (forward)", fmt: (n) => ratio(n, 1), lowerIsBetter: true },
@@ -31,7 +31,7 @@ const GROUPS: { title: string; rows: Row[] }[] = [
     ],
   },
   {
-    title: "Profitability",
+    title: "How much does it earn?",
     rows: [
       { term: "roe", key: "return_on_equity", label: "Return on equity", fmt: (n) => pct(n, 1, false) },
       { term: "netMargin", key: "profit_margin", label: "Net margin", fmt: (n) => pct(n, 1, false) },
@@ -39,14 +39,14 @@ const GROUPS: { title: string; rows: Row[] }[] = [
     ],
   },
   {
-    title: "Growth",
+    title: "Is it growing?",
     rows: [
       { term: "revGrowth", key: "revenue_growth", label: "Revenue growth", fmt: (n) => pct(n, 1) },
       { term: "earningsGrowth", key: "earnings_growth", label: "Earnings growth", fmt: (n) => pct(n, 1) },
     ],
   },
   {
-    title: "Balance sheet",
+    title: "Is it on solid ground?",
     rows: [
       { term: "debtEquity", key: "debt_to_equity", label: "Debt / equity", fmt: (n) => ratio(n, 1), lowerIsBetter: true },
       { key: "current_ratio", label: "Current ratio", fmt: (n) => ratio(n, 2) },
@@ -72,10 +72,10 @@ function MetricRow({ row, value, percentile }: {
   return (
     <div className="py-2.5">
       <div className="flex items-baseline justify-between gap-3 mb-1.5">
-        <span className="text-[12px] text-chalk-soft">
+        <span className="text-[13.5px] text-chalk-soft">
           {row.term ? <Term k={row.term}>{row.label}</Term> : row.label}
         </span>
-        <span className="num text-[13px] font-semibold text-chalk shrink-0">
+        <span className="num text-[14px] font-semibold text-chalk shrink-0">
           {row.fmt(value)}
         </span>
       </div>
@@ -85,8 +85,8 @@ function MetricRow({ row, value, percentile }: {
             <div className={`h-full rounded-full origin-left animate-bar-grow ${tone}`}
                  style={{ width: `${Math.max(2, strength * 100)}%` }} />
           </div>
-          <span className="num text-[9px] text-chalk-dim w-16 text-right shrink-0">
-            {Math.round((percentile ?? 0) * 100)}th pct
+          <span className="num text-[11px] text-chalk-dim w-20 text-right shrink-0">
+            beats {Math.round(strength * 100)}%
           </span>
         </div>
       )}
@@ -98,7 +98,7 @@ export default function FundamentalsPanel({ data }: { data: F | null }) {
   if (!data) {
     return (
       <Panel className="overflow-hidden">
-        <PanelHead icon={Scale} title="Fundamentals" />
+        <PanelHead icon={Scale} title="The business in numbers" />
         <div className="p-5 space-y-3">
           {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-6" />)}
         </div>
@@ -109,9 +109,9 @@ export default function FundamentalsPanel({ data }: { data: F | null }) {
   if (!data.available || !data.fundamentals) {
     return (
       <Panel className="overflow-hidden">
-        <PanelHead icon={Scale} title="Fundamentals" />
-        <Empty icon={Scale} title="Not stored yet"
-          body={data.message ?? "Run: py -3.13 fundamentals.py --ticker " + data.ticker} />
+        <PanelHead icon={Scale} title="The business in numbers" />
+        <Empty icon={Scale} title="No numbers yet"
+          body={"We don't have published accounts for this company."} />
       </Panel>
     );
   }
@@ -125,9 +125,9 @@ export default function FundamentalsPanel({ data }: { data: F | null }) {
 
   return (
     <Panel className="overflow-hidden">
-      <PanelHead icon={Scale} title="Fundamentals" right={
+      <PanelHead icon={Scale} title="The business in numbers" right={
         data.peer_count ? (
-          <span className="label"><Term k="sectorPercentile">vs {data.peer_count} peers</Term></span>
+          <span className="label"><Term k="sectorPercentile">vs {data.peer_count} similar companies</Term></span>
         ) : undefined
       } />
 
@@ -138,7 +138,7 @@ export default function FundamentalsPanel({ data }: { data: F | null }) {
         </div>
         {f.sector && <Chip tone="brass">{String(f.sector)}</Chip>}
         {f.industry && (
-          <span className="text-[11px] text-chalk-dim truncate">{String(f.industry)}</span>
+          <span className="text-[13px] text-chalk-dim truncate">{String(f.industry)}</span>
         )}
       </div>
 
@@ -162,9 +162,9 @@ export default function FundamentalsPanel({ data }: { data: F | null }) {
       </div>
 
       <div className="px-5 py-3 border-t border-ink-600">
-        <p className="text-[10px] text-chalk-dim leading-relaxed">
-          Bars show strength against sector peers, not the raw percentile: for
-          multiples and leverage, lower is better and the bar is inverted.
+        <p className="text-[12px] text-chalk-dim leading-relaxed">
+          A longer bar is better. It shows how this company compares with others in its
+          industry.
         </p>
       </div>
     </Panel>

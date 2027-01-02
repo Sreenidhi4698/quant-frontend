@@ -5,10 +5,10 @@ import { useRouter } from "next/navigation";
 import { Building2, CornerDownLeft, Loader2, Search } from "lucide-react";
 import { api, withNS } from "../lib/api";
 
-type Entry = { ticker: string; sector: string };
+type Entry = { ticker: string; sector: string; name: string };
 
 /** Search across the universe. Cmd/Ctrl-K opens it, arrows move, Enter goes. */
-export default function SearchCommand() {
+export default function SearchCommand({ hotkey = true, placeholder = "Search any company…" }: { hotkey?: boolean; placeholder?: string }) {
   const router = useRouter();
   const [universe, setUniverse] = useState<Entry[]>([]);
   const [q, setQ] = useState("");
@@ -23,7 +23,7 @@ export default function SearchCommand() {
       .then((r) => {
         const list: Entry[] = [];
         for (const [sector, tickers] of Object.entries(r.sectors ?? {}))
-          for (const t of tickers) list.push({ ticker: t, sector });
+          for (const t of tickers) list.push({ ticker: t, sector, name: r.names?.[t] ?? "" });
         // The API merges the NSE list with the registry, so dedupe.
         const seen = new Set<string>();
         setUniverse(list.filter((e) => !seen.has(e.ticker) && seen.add(e.ticker)));
@@ -32,6 +32,7 @@ export default function SearchCommand() {
   }, []);
 
   useEffect(() => {
+    if (!hotkey) return;
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault(); inputRef.current?.focus(); setOpen(true);
@@ -40,7 +41,7 @@ export default function SearchCommand() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [hotkey]);
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
@@ -56,8 +57,9 @@ export default function SearchCommand() {
     const starts: Entry[] = [], contains: Entry[] = [];
     for (const e of universe) {
       const bare = e.ticker.replace(".NS", "");
-      if (bare.startsWith(term)) starts.push(e);
-      else if (bare.includes(term) || e.sector.toUpperCase().includes(term)) contains.push(e);
+      const name = e.name.toUpperCase();
+      if (bare.startsWith(term) || name.startsWith(term)) starts.push(e);
+      else if (bare.includes(term) || name.includes(term) || e.sector.toUpperCase().includes(term)) contains.push(e);
       if (starts.length > 8) break;
     }
     return [...starts, ...contains].slice(0, 8);
@@ -94,12 +96,12 @@ export default function SearchCommand() {
           onChange={(e) => { setQ(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
-          placeholder="Search any stock…"
-          aria-label="Search stocks"
+          placeholder={placeholder}
+          aria-label="Search companies"
           className="flex-1 bg-transparent outline-none text-sm text-chalk placeholder:text-chalk-dim min-w-0"
         />
-        <kbd className="hidden sm:flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-ink-600
-                        bg-ink-900 font-mono text-[10px] text-chalk-dim shrink-0">⌘K</kbd>
+        {hotkey && <kbd className="hidden sm:flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-ink-600
+                        bg-ink-900 font-mono text-[12px] text-chalk-dim shrink-0">⌘K</kbd>}
       </div>
 
       {open && q.trim() && (
@@ -119,10 +121,12 @@ export default function SearchCommand() {
                       <Building2 size={13} className="text-chalk-faint" />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block font-mono text-[13px] font-semibold text-chalk truncate">
-                        {r.ticker.replace(".NS", "")}
+                      <span className="block text-[14px] font-semibold text-chalk truncate">
+                        {r.name || r.ticker.replace(".NS", "")}
                       </span>
-                      <span className="block text-[11px] text-chalk-dim truncate">{r.sector}</span>
+                      <span className="block text-[13px] text-chalk-dim truncate">
+                        {r.ticker.replace(".NS", "")} · {r.sector}
+                      </span>
                     </span>
                     {i === cursor && <CornerDownLeft size={13} className="text-brass shrink-0" />}
                   </button>
@@ -133,7 +137,7 @@ export default function SearchCommand() {
             <button onClick={() => go(withNS(q))}
                     className="w-full px-4 py-3.5 text-left hover:bg-ink-800 transition-colors">
               <span className="text-xs text-chalk-faint">
-                No match in the universe — analyse{" "}
+                Not one of the companies we follow. Try{" "}
                 <span className="font-mono text-brass">{withNS(q)}</span> anyway
               </span>
             </button>

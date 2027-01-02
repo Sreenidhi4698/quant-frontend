@@ -27,8 +27,8 @@ const config: Config = {
         chalk: {
           DEFAULT: "#E9E7E3",   // warm off-white, not #fff
           soft: "#9CA6B2",
-          faint: "#66727F",
-          dim: "#48525D",
+          faint: "#8D98A5",
+          dim: "#7E8A97",
         },
         brass: {
           DEFAULT: "#E0A548",

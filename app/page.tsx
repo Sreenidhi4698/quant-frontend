@@ -2,261 +2,206 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { ArrowRight, CheckCircle2, LineChart, Newspaper } from "lucide-react";
 import {
-  ArrowUpRight, Briefcase, ChevronRight, Flame, Gauge, Info, Lock, Target, TrendingUp,
-} from "lucide-react";
-import {
-  api, compactInr, pct, WriteKeyError, type NextDayRecord, type PortfolioSummary, type Pick,
-  type Scorecard,
+  api, inr, type FamiliarStock, type NextDayRecord, type Outlook, type Pick,
 } from "./lib/api";
-import {
-  Chip, CountUp, Delta, Empty, LiveDot, Panel, PanelHead, Skeleton, SkeletonPanel, Stat,
-} from "./components/ui";
-import Term from "./components/Term";
-import { NextDayRecordPanel } from "./components/NextDay";
+import { leanTone, leanWords, longDay, outOf100, rupees, size, trust } from "./lib/words";
+import { Chip, Panel, Skeleton } from "./components/ui";
+import { RangeBar, Reasons, WaitingForMorning } from "./components/Prediction";
+import SearchCommand from "./components/SearchCommand";
 
-export default function Overview() {
+const STEPS = [
+  { icon: LineChart, title: "1. We look at past prices",
+    body: "How much does this share usually move in a day? That gives a range it should stay inside." },
+  { icon: Newspaper, title: "2. We look at the world",
+    body: "What happened in US markets and to the oil price overnight? That tells us if up or down is more likely." },
+  { icon: CheckCircle2, title: "3. We check ourselves",
+    body: "Every evening we compare each prediction with the real price, and show the result. Misses too." },
+];
+
+function Row({ s }: { s: FamiliarStock }) {
+  return (
+    <li>
+      {/* prefetch off: every stock link in view would otherwise load its data
+          before anyone clicks, against a database billed per request. */}
+      <Link href={`/stock/${encodeURIComponent(s.ticker)}`} prefetch={false}
+        className="group grid sm:grid-cols-[1.3fr_1.6fr_auto] gap-x-6 gap-y-3 items-center px-5 py-4
+                   hover:bg-ink-700/45 transition-colors">
+        <span className="min-w-0">
+          <span className="block text-[15px] font-semibold text-chalk truncate">{s.name ?? s.ticker}</span>
+          <span className="block text-sm text-chalk-faint">Now <span className="num">{inr(s.base_close)}</span></span>
+        </span>
+        <span>
+          <RangeBar low={s.low} high={s.high} now={s.base_close} best={s.best} />
+          <span className="flex justify-between mt-2 num text-[13px] text-chalk-soft">
+            <span>{rupees(s.low)}</span><span>{rupees(s.high)}</span>
+          </span>
+        </span>
+        <span className="flex items-center gap-2 sm:justify-end sm:w-52">
+          {s.lean
+            ? <Chip tone={leanTone(s.lean, s.expected_return ?? 0)}>{leanWords(s.lean, s.expected_return ?? 0)}</Chip>
+            : <span className="text-sm text-chalk-faint">See why</span>}
+          <ArrowRight size={15} className="text-chalk-dim group-hover:text-brass shrink-0 ml-auto sm:ml-0" />
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+export default function Home() {
+  const [o, setO] = useState<Outlook | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [ranges, setRanges] = useState<NextDayRecord | null | undefined>(undefined);
   const [picks, setPicks] = useState<Pick[] | null>(null);
-  const [horizon, setHorizon] = useState<7 | 30>(30);
-  const [card, setCard] = useState<Scorecard | null>(null);
-  const [pf, setPf] = useState<PortfolioSummary | null>(null);
-  const [pfLocked, setPfLocked] = useState(false);
-  const [ranges, setRanges] = useState<NextDayRecord | null>(null);
 
   useEffect(() => {
-    setPicks(null);
-    api.rankings(horizon, 8).then((r) => setPicks(r.picks)).catch(() => setPicks([]));
-  }, [horizon]);
-
-  useEffect(() => {
-    api.scorecard().then(setCard).catch(() => setCard({ status: "no_data" }));
+    api.outlook().then(setO).catch(() => setFailed(true));
     api.nextDayRecord().then(setRanges).catch(() => setRanges(null));
-    api.portfolioSummary().then(setPf).catch((e) => setPfLocked(e instanceof WriteKeyError));
+    api.rankings(30, 5).then((r) => setPicks(r.picks)).catch(() => setPicks([]));
   }, []);
 
-  const live = card?.status === "ok" ? card.horizons?.[String(horizon)] : undefined;
+  const m = o?.market;
+  const live = ranges?.status === "ok" ? ranges : null;
+  const inside = live ? Math.round(live.coverage * live.n) : 0;
 
   return (
-    <div className="px-4 sm:px-6 lg:px-8 py-8 max-w-[1400px] mx-auto">
+    <div className="px-4 sm:px-6 lg:px-8 py-8 max-w-5xl mx-auto space-y-8">
 
-      {/* Hero */}
-      <section className="relative mb-9">
-        <div className="absolute inset-0 grid-lines opacity-40 pointer-events-none -z-10" />
-        <div className="flex flex-wrap items-end justify-between gap-5">
-          <div className="animate-fade-up">
-            <div className="flex items-center gap-2.5 mb-3">
-              <LiveDot label="Signal live" />
-              <Chip tone="brass">momentum-v1</Chip>
-            </div>
-            <h1 className="text-3xl sm:text-[2.6rem] font-extrabold tracking-tight text-chalk leading-[1.08]">
-              Today&apos;s strongest names
-            </h1>
-            <p className="mt-2.5 text-sm text-chalk-soft max-w-xl leading-relaxed">
-              Ranked across the NSE universe by a momentum factor chosen on out-of-sample
-              evidence — not by the model it replaced.
-            </p>
-          </div>
-
-          <div className="flex bg-ink-900 border border-ink-600 rounded-xl p-1 animate-fade-up">
-            {([7, 30] as const).map((h) => (
-              <button key={h} onClick={() => setHorizon(h)}
-                className={`px-4 py-2 rounded-lg font-mono text-xs font-semibold transition-all duration-200
-                  ${horizon === h ? "bg-brass text-ink shadow-lg shadow-brass/10" : "text-chalk-faint hover:text-chalk"}`}>
-                {h} DAY
-              </button>
-            ))}
-          </div>
+      <section className="animate-fade-up relative z-20">
+        <h1 className="text-3xl sm:text-[2.6rem] font-extrabold tracking-tight text-chalk leading-[1.1]">
+          What could a share price do tomorrow?
+        </h1>
+        <p className="mt-3 text-base text-chalk-soft max-w-2xl leading-relaxed">
+          Every day we predict where about 500 Indian companies&apos; share prices will end the next
+          day. We tell you why, in plain words. Then we check if we were right.
+        </p>
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          <div className="w-full sm:w-96"><SearchCommand hotkey={false} placeholder="Type a company, like Reliance" /></div>
+          <Link href="/learn" className="btn-ghost h-10">New to shares? Start here</Link>
         </div>
       </section>
 
-      {/* Stat strip */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-8 stagger">
-        <Stat
-          accent
-          label={<Term k="decile">{`${horizon}-day decile 10`}</Term>}
-          value={picks?.[0]?.mean_return != null
-            ? <CountUp value={picks[0].mean_return * 100} format={(n) => `${n >= 0 ? "+" : ""}${n.toFixed(2)}%`} />
-            : <Skeleton className="h-6 w-20" />}
-          hint="What top-decile names historically returned"
-        />
-        <Stat
-          label={<Term k="hitRate">Hit rate</Term>}
-          value={picks?.[0]?.hit_rate != null
-            ? <CountUp value={picks[0].hit_rate * 100} format={(n) => `${n.toFixed(1)}%`} />
-            : <Skeleton className="h-6 w-16" />}
-          hint="Share of those that ended positive"
-        />
-        <Stat
-          label={<Term k="universe">Universe</Term>}
-          value={picks?.[0]?.universe != null
-            ? <CountUp value={picks[0].universe} format={(n) => Math.round(n).toString()} />
-            : <Skeleton className="h-6 w-14" />}
-          hint="Names ranked on the latest bar"
-        />
-        <Stat
-          label="Live calls scored"
-          value={live ? <CountUp value={live.n_resolved} format={(n) => Math.round(n).toLocaleString()} /> : "—"}
-          hint={live ? `Rank IC ${live.rank_ic?.toFixed(4) ?? "—"}` : "Awaiting maturity"}
-        />
-      </section>
-
-      <div className="grid lg:grid-cols-3 gap-5">
-
-        {/* Shortlist */}
-        <Panel className="lg:col-span-2 overflow-hidden animate-fade-up">
-          <PanelHead
-            icon={Flame}
-            title={`Top ranked · ${horizon}-day`}
-            right={
-              <Link href="/screener"
-                className="flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider
-                           text-chalk-faint hover:text-brass transition-colors">
-                Full screener <ChevronRight size={12} />
-              </Link>
-            }
-          />
-          {picks === null ? (
-            <div className="p-5 space-y-3">
-              {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-12" />)}
+      {/* The market, and why */}
+      <Panel className="p-5 sm:p-7 animate-fade-up">
+        {failed ? (
+          <p className="text-sm text-chalk-soft">We can&apos;t load the prediction right now. Please try again in a minute.</p>
+        ) : !o ? <Skeleton className="h-52" /> : !o.available ? (
+          <p className="text-sm text-chalk-soft">The first prediction is not ready yet.</p>
+        ) : (
+          <div className="grid lg:grid-cols-5 gap-8">
+            <div className="lg:col-span-2">
+              <p className="text-sm font-semibold text-brass">Indian shares overall</p>
+              <h2 className="text-xl font-bold text-chalk mt-0.5">{longDay(o.target)}</h2>
+              {m ? (
+                <>
+                  <p className={`mt-4 text-2xl font-extrabold leading-tight ${
+                    { up: "text-up", down: "text-down", neutral: "text-chalk" }[leanTone(m.lean, m.expected_return)]}`}>
+                    {leanWords(m.lean, m.expected_return)}
+                  </p>
+                  {m.lean !== "none" && (
+                    <p className="text-sm text-chalk-soft mt-2">
+                      We expect a typical share to {m.expected_return > 0 ? "gain" : "lose"} about {size(m.expected_return, 2)}.
+                    </p>
+                  )}
+                  <p className="text-sm text-chalk-soft mt-3 leading-relaxed">{trust(m.lean, o.record.backtest)}</p>
+                </>
+              ) : (
+                <p className="text-sm text-chalk-soft mt-4 leading-relaxed">
+                  {o.awaiting_grade
+                    ? "This day is over. Tonight we check how we did and make the next prediction."
+                    : "The ranges below are ready. The up or down part comes in the morning."}
+                </p>
+              )}
             </div>
-          ) : picks.length === 0 ? (
-            <Empty icon={Target} title="No rankings yet"
-              body="Run the ranking stage to populate the shortlist: py -3.13 run_pipeline.py --only rank" />
-          ) : (
-            <ul className="divide-y divide-ink-600">
-              {picks.map((p, i) => (
-                <li key={p.ticker} style={{ animationDelay: `${i * 45}ms` }} className="animate-fade-up">
-                  {/* prefetch off: /stock/[ticker] is a dynamic route, so every link
-                      in view triggers a server render and a round of API calls before
-                      anyone clicks anything. Eight rows meant eight of them per page
-                      load, against a database billed per request. */}
+            <div className="lg:col-span-3 lg:border-l lg:border-ink-600 lg:pl-8">
+              <h3 className="text-base font-bold text-chalk mb-4">What happened in the world</h3>
+              {m ? <Reasons drivers={m.drivers} /> : <WaitingForMorning target={o.target} />}
+            </div>
+          </div>
+        )}
+      </Panel>
+
+      {/* Companies people know */}
+      {!!o?.familiar?.length && (
+        <section className="animate-fade-up">
+          <h2 className="text-xl font-bold text-chalk">Companies you may know</h2>
+          <p className="text-sm text-chalk-soft mt-1 mb-4 leading-relaxed">
+            The gold bar is where we think each price will end {longDay(o.target)}. The grey line is the
+            price now{m ? ", and the dot is our best guess" : ""}. Tap one to see why.
+          </p>
+          <Panel className="overflow-hidden">
+            <ul className="divide-y divide-ink-600">{o.familiar.map((s) => <Row key={s.ticker} s={s} />)}</ul>
+          </Panel>
+        </section>
+      )}
+
+      {/* Did it work? */}
+      <section className="grid md:grid-cols-2 gap-5 animate-fade-up">
+        <Panel className="p-5 sm:p-6">
+          <h2 className="text-lg font-bold text-chalk">Are the predictions any good?</h2>
+          {ranges === undefined ? <Skeleton className="h-28 mt-4" /> : live ? (
+            <>
+              <p className="mt-3 text-sm text-chalk-soft">
+                {live.days === 1 ? "On our first day" : `Over ${live.days} days so far`}
+              </p>
+              <p className="text-3xl font-extrabold text-chalk mt-0.5">
+                <span className="num">{inside.toLocaleString("en-IN")}</span>
+                <span className="text-lg font-semibold text-chalk-soft"> of {live.n.toLocaleString("en-IN")} right</span>
+              </p>
+              <p className="text-sm text-chalk-soft mt-2 leading-relaxed">
+                &ldquo;Right&rdquo; means the price ended inside our range. Our goal is 9 out of 10.
+                {live.days < 20 && " It is still early, so don't read too much into this."}
+              </p>
+            </>
+          ) : <p className="text-sm text-chalk-soft mt-3">Results appear here after the first evening check.</p>}
+          {o && o.record.backtest.direction.all.right != null && (
+            <p className="text-sm text-chalk-soft mt-3 pt-3 hairline leading-relaxed">
+              Saying up or down is much harder. In tests on {o.record.backtest.days} past days we got
+              it right {outOf100(o.record.backtest.direction.all.right)}.
+            </p>
+          )}
+        </Panel>
+
+        <Panel className="p-5 sm:p-6">
+          <h2 className="text-lg font-bold text-chalk">Shares that have risen most steadily</h2>
+          <p className="text-sm text-chalk-soft mt-1 leading-relaxed">
+            Shares that rose over the past year have kept rising slightly more often than others. Not a promise.
+          </p>
+          {picks === null ? <Skeleton className="h-40 mt-4" /> : (
+            <ol className="mt-3 divide-y divide-ink-600">
+              {picks.map((p) => (
+                <li key={p.ticker}>
                   <Link href={`/stock/${encodeURIComponent(p.ticker)}`} prefetch={false}
-                    className="group flex items-center gap-4 px-5 py-3.5 hover:bg-ink-700/45 transition-colors">
-                    <span className="num text-xs font-bold text-chalk-dim w-6 shrink-0
-                                     group-hover:text-brass transition-colors">
-                      {p.rank_pos}
+                    className="flex items-center gap-3 py-2.5 group">
+                    <span className="num text-sm text-chalk-faint w-4">{p.rank_pos}</span>
+                    <span className="text-sm font-semibold text-chalk group-hover:text-brass truncate">
+                      {p.company_name ?? p.ticker.replace(".NS", "")}
                     </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-2">
-                        <span className="font-mono text-sm font-bold text-chalk">
-                          {p.ticker.replace(".NS", "")}
-                        </span>
-                        <Chip tone={p.decile >= 9 ? "up" : "neutral"}>D{p.decile}</Chip>
-                      </span>
-                      <span className="block text-[11px] text-chalk-dim truncate mt-0.5">
-                        {p.company_name || p.sector || "—"}
-                      </span>
-                    </span>
-                    <span className="hidden sm:block text-[11px] text-chalk-faint truncate max-w-[150px]">
-                      {p.sector}
-                    </span>
-                    <span className="text-right shrink-0">
-                      <Delta value={p.mean_return} format={(n) => pct(n)} size="sm" showIcon={false} />
-                      <span className="block text-[10px] text-chalk-dim font-mono mt-0.5">
-                        <Term k="histReturn">hist. mean</Term>
-                      </span>
-                    </span>
-                    <ArrowUpRight size={14}
-                      className="text-chalk-dim group-hover:text-brass group-hover:translate-x-0.5
-                                 group-hover:-translate-y-0.5 transition-all shrink-0" />
+                    <span className="text-[13px] text-chalk-faint truncate ml-auto max-w-[40%]">{p.sector}</span>
                   </Link>
                 </li>
               ))}
-            </ul>
+            </ol>
           )}
-          <div className="px-5 py-3 border-t border-ink-600 flex items-start gap-2">
-            <Info size={11} className="text-chalk-dim mt-0.5 shrink-0" />
-            <p className="text-[10px] text-chalk-dim leading-relaxed">
-              Returns are what stocks in each decile <em>historically</em> produced over this
-              horizon — a distribution, not a forecast for the individual name.
-            </p>
-          </div>
+          <Link href="/screener" className="inline-block mt-3 text-sm font-semibold text-brass hover:text-brass-bright">
+            See all stocks
+          </Link>
         </Panel>
+      </section>
 
-        <div className="space-y-5">
-          <NextDayRecordPanel data={ranges} />
-
-          {/* Portfolio glance */}
-          <Panel className="overflow-hidden animate-fade-up">
-            <PanelHead icon={Briefcase} title="Your portfolio" right={
-              <Link href="/portfolio" className="text-chalk-faint hover:text-brass transition-colors">
-                <ChevronRight size={14} />
-              </Link>
-            } />
-            {pf && pf.open_positions > 0 ? (
-              <div className="p-5 space-y-4">
-                <div>
-                  <div className="label mb-1.5">Market value</div>
-                  <div className="text-2xl font-bold text-chalk">
-                    <CountUp value={pf.market_value} format={(n) => compactInr(n)} />
-                  </div>
-                  <div className="mt-1.5">
-                    <Delta value={pf.unrealised_pct} format={(n) => pct(n)} />
-                    <span className="text-[11px] text-chalk-dim ml-2 num">
-                      {compactInr(pf.unrealised_pnl)} unrealised
-                    </span>
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-3 pt-3 hairline">
-                  <div>
-                    <div className="label mb-1">Invested</div>
-                    <div className="num text-sm text-chalk-soft">{compactInr(pf.invested_capital)}</div>
-                  </div>
-                  <div>
-                    <div className="label mb-1">Positions</div>
-                    <div className="num text-sm text-chalk-soft">{pf.open_positions}</div>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <Empty icon={pfLocked ? Lock : Briefcase}
-                title={pfLocked ? "Private" : "Nothing tracked yet"}
-                body={pfLocked
-                  ? "Holdings are only shown to the owner. Open the portfolio to enter your key."
-                  : "Record a buy and this fills with live cost basis, P&L and tax lots."}
-                action={
-                  <Link href="/portfolio"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-brass text-ink
-                               text-xs font-bold hover:bg-brass-bright transition-colors">
-                    Open portfolio <ChevronRight size={13} />
-                  </Link>
-                } />
-            )}
-          </Panel>
-
-          {/* Track record */}
-          <Panel className="overflow-hidden animate-fade-up">
-            <PanelHead icon={Gauge} title="Live track record" />
-            {live ? (
-              <div className="p-5 space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <div className="label mb-1.5"><Term k="hitRate">Hit rate</Term></div>
-                    <div className="num text-xl font-bold text-chalk">
-                      {(live.hit_rate * 100).toFixed(1)}%
-                    </div>
-                    <div className="text-[10px] text-chalk-dim mt-0.5">coin flip = 50%</div>
-                  </div>
-                  <div>
-                    <div className="label mb-1.5"><Term k="rankIC">Rank IC</Term></div>
-                    <div className={`num text-xl font-bold ${(live.rank_ic ?? 0) > 0.02 ? "text-up" : "text-chalk"}`}>
-                      {live.rank_ic?.toFixed(4) ?? "—"}
-                    </div>
-                    <div className="text-[10px] text-chalk-dim mt-0.5">&gt;0.02 is real</div>
-                  </div>
-                </div>
-                <div className="pt-3 hairline text-[11px] text-chalk-faint leading-relaxed">
-                  {live.n_resolved.toLocaleString()} predictions scored after their horizon
-                  matured. Nothing here is in-sample.
-                </div>
-              </div>
-            ) : (
-              <Empty icon={Gauge} title="No matured calls yet"
-                body="Predictions are logged when made and scored only once their horizon has actually passed. First 7-day results land about nine days after the first run." />
-            )}
-          </Panel>
+      <section className="animate-fade-up">
+        <h2 className="text-xl font-bold text-chalk mb-4">How it works</h2>
+        <div className="grid md:grid-cols-3 gap-4">
+          {STEPS.map(({ icon: Icon, title, body }) => (
+            <Panel key={title} className="p-5">
+              <Icon size={20} className="text-brass" />
+              <h3 className="text-[15px] font-bold text-chalk mt-3">{title}</h3>
+              <p className="text-sm text-chalk-soft mt-1.5 leading-relaxed">{body}</p>
+            </Panel>
+          ))}
         </div>
-      </div>
+      </section>
     </div>
   );
 }

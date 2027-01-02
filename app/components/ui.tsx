@@ -102,7 +102,7 @@ export function Stat({
         </div>
         {delta}
       </div>
-      {hint && <div className="mt-1.5 text-[11px] text-chalk-dim leading-snug">{hint}</div>}
+      {hint && <div className="mt-1.5 text-[13px] text-chalk-dim leading-snug">{hint}</div>}
     </div>
   );
 }
@@ -120,7 +120,7 @@ export function Chip({
   } as const;
   return (
     <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border
-      font-mono text-[10px] font-semibold uppercase tracking-wider ${tones[tone]} ${className}`}>
+      text-[12px] font-semibold ${tones[tone]} ${className}`}>
       {children}
     </span>
   );
@@ -202,14 +202,14 @@ export function RankMeter({
         <span className="num text-lg font-semibold text-chalk">
           #{rank}<span className="text-chalk-dim text-xs font-normal"> / {universe}</span>
         </span>
-        <Chip tone={strong ? "up" : weak ? "down" : "brass"}>Decile {decile}</Chip>
+        <Chip tone={strong ? "up" : weak ? "down" : "brass"}>Group {decile} of 10</Chip>
       </div>
       <div className="h-1.5 rounded-full bg-ink-700 overflow-hidden">
         <div className={`h-full rounded-full ${bar} transition-[width] duration-[900ms] ease-out`}
              style={{ width: `${w}%` }} />
       </div>
-      <div className="flex justify-between mt-1.5 text-[10px] text-chalk-dim font-mono">
-        <span>WEAKEST</span><span>STRONGEST</span>
+      <div className="flex justify-between mt-1.5 text-[12px] text-chalk-dim font-mono">
+        <span>Weakest</span><span>Strongest</span>
       </div>
     </div>
   );
@@ -235,7 +235,7 @@ export function Empty({
 /* ------------------------------------------------------------ Live dot */
 
 export const LiveDot = ({ label }: { label: string }) => (
-  <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-chalk-faint">
+  <span className="inline-flex items-center gap-1.5 font-mono text-[12px] uppercase tracking-wider text-chalk-faint">
     <span className="w-1.5 h-1.5 rounded-full bg-up animate-pulse-dot" />
     {label}
   </span>

@@ -65,17 +65,17 @@ export default function Portfolio() {
   return (
     <div className="px-4 sm:px-6 lg:px-8 py-8 max-w-[1400px] mx-auto">
       <header className="mb-7 animate-fade-up">
-        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-chalk">Portfolio</h1>
+        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-chalk">My shares</h1>
         <p className="mt-2 text-sm text-chalk-soft max-w-2xl leading-relaxed">
-          <Term k="costBasis">Cost basis</Term>, P&amp;L and tax lots, derived <Term k="fifo">FIFO</Term> from your transaction history.
+          Write down the shares you buy and sell. We work out how much you have made or lost, and the tax.
         </p>
       </header>
 
       {locked ? (
         <Panel className="animate-fade-up">
-          <Empty icon={Lock} title="Your portfolio is private"
+          <Empty icon={Lock} title="This page is private"
             body={writeKey.has() || !locked.recoverable ? locked.message
-              : "Only you can see what you hold. Enter your key once on this device to open it."} />
+              : "Only the owner can see it. If that is you, enter your key once on this device."} />
           {locked.recoverable && (
             <div className="px-6 pb-8 max-w-md mx-auto">
               <KeyPrompt onSaved={load} />
@@ -84,13 +84,12 @@ export default function Portfolio() {
         </Panel>
       ) : empty ? (
         <Panel className="animate-fade-up">
-          <Empty icon={Briefcase} title="No positions recorded"
-            body="Transactions are the only stored truth here — positions, cost basis and tax terms are all derived by replaying them, so a correction later fixes every past number." />
+          <Empty icon={Briefcase} title="No shares added yet"
+            body="Add a share you bought, and we will track how it is doing." />
           <div className="px-6 pb-8 max-w-md mx-auto">
             <TradeForm onRecorded={load} onForget={load} />
-            <p className="mt-3 text-[10px] text-chalk-dim leading-relaxed">
-              A sell larger than your holding is rejected at entry rather than silently
-              corrupting the numbers downstream.
+            <p className="mt-3 text-[12px] text-chalk-dim leading-relaxed">
+              You can&apos;t sell more shares than you have added.
             </p>
           </div>
         </Panel>
@@ -98,27 +97,27 @@ export default function Portfolio() {
         <>
           {/* Summary */}
           <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6 stagger">
-            <Stat accent label="Market value"
+            <Stat accent label="Worth now"
               value={summary ? <CountUp value={summary.market_value} format={compactInr} /> : <Skeleton className="h-6 w-24" />}
               delta={summary ? <Delta value={summary.unrealised_pct} format={(n) => pct(n)} size="sm" /> : undefined}
               hint={summary ? `${compactInr(summary.invested_capital)} invested` : undefined} />
-            <Stat label={<Term k="unrealised">Unrealised P&L</Term>}
+            <Stat label={<Term k="unrealised">Gain or loss so far</Term>}
               value={summary
                 ? <span className={summary.unrealised_pnl >= 0 ? "text-up" : "text-down"}>
                     <CountUp value={summary.unrealised_pnl} format={compactInr} />
                   </span>
                 : <Skeleton className="h-6 w-24" />}
-              hint="Open positions only" />
-            <Stat label={<Term k="realised">Realised P&L</Term>}
+              hint="On shares you still have" />
+            <Stat label={<Term k="realised">Made from selling</Term>}
               value={summary
                 ? <span className={summary.realised_pnl >= 0 ? "text-up" : "text-down"}>
                     <CountUp value={summary.realised_pnl} format={compactInr} />
                   </span>
                 : <Skeleton className="h-6 w-24" />}
               hint={`${realised.length} closed lot${realised.length === 1 ? "" : "s"}`} />
-            <Stat label="Positions"
+            <Stat label="Companies"
               value={summary ? summary.open_positions : <Skeleton className="h-6 w-10" />}
-              hint="Open holdings" />
+              hint="You own now" />
           </section>
 
           {warnings.length > 0 && (
@@ -132,7 +131,7 @@ export default function Portfolio() {
           <div className="grid lg:grid-cols-3 gap-5">
             {/* Holdings */}
             <Panel className="lg:col-span-2 overflow-hidden animate-fade-up">
-              <PanelHead icon={Wallet} title="Holdings" />
+              <PanelHead icon={Wallet} title="What I own" />
               {positions === null ? (
                 <div className="p-5 space-y-2.5">
                   {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-11" />)}
@@ -156,10 +155,10 @@ export default function Portfolio() {
                         <tr key={p.ticker} className="group hover:bg-ink-700/45 transition-colors">
                           <td className="px-4 py-3">
                             <Link href={`/stock/${encodeURIComponent(p.ticker)}`}
-                              className="font-mono text-[13px] font-bold text-chalk hover:text-brass transition-colors">
+                              className="font-mono text-[14px] font-bold text-chalk hover:text-brass transition-colors">
                               {p.ticker.replace(".NS", "")}
                             </Link>
-                            <div className="text-[10px] text-chalk-dim mt-0.5">since {p.oldest_buy}</div>
+                            <div className="text-[12px] text-chalk-dim mt-0.5">since {p.oldest_buy}</div>
                           </td>
                           <td className="px-4 py-3 text-right num text-xs text-chalk-soft">{p.quantity}</td>
                           <td className="px-4 py-3 text-right num text-xs text-chalk-soft">{inr(p.avg_cost)}</td>
@@ -169,7 +168,7 @@ export default function Portfolio() {
                           </td>
                           <td className="px-4 py-3 text-right">
                             <Delta value={p.unrealised_pct} format={(n) => pct(n)} size="sm" showIcon={false} />
-                            <div className="num text-[10px] text-chalk-dim mt-0.5">
+                            <div className="num text-[12px] text-chalk-dim mt-0.5">
                               {compactInr(p.unrealised_pnl)}
                             </div>
                           </td>
@@ -179,7 +178,7 @@ export default function Portfolio() {
                               : <span className="inline-flex flex-col items-end gap-1">
                                   <Chip tone="neutral">STCG</Chip>
                                   {p.next_ltcg_date && (
-                                    <span className="num text-[9px] text-chalk-dim">
+                                    <span className="num text-[11px] text-chalk-dim">
                                       → {p.next_ltcg_date}
                                     </span>
                                   )}
@@ -236,7 +235,7 @@ export default function Portfolio() {
                       </div>
                       <div className="mt-4 space-y-1.5">
                         {allocation.slice(0, 6).map((a, i) => (
-                          <div key={a.name} className="flex items-center gap-2 text-[11px]">
+                          <div key={a.name} className="flex items-center gap-2 text-[13px]">
                             <span className="w-2 h-2 rounded-sm shrink-0"
                                   style={{ background: SLICE[i % SLICE.length] }} />
                             <span className="font-mono text-chalk-soft flex-1 truncate">{a.name}</span>
@@ -259,17 +258,17 @@ export default function Portfolio() {
                       <div className={`num text-lg font-bold ${tax.stcg >= 0 ? "text-up" : "text-down"}`}>
                         {compactInr(tax.stcg)}
                       </div>
-                      <div className="text-[10px] text-chalk-dim mt-0.5">≤ 12 months</div>
+                      <div className="text-[12px] text-chalk-dim mt-0.5">≤ 12 months</div>
                     </div>
                     <div>
                       <div className="label mb-1.5"><Term k="ltcg">Long term</Term></div>
                       <div className={`num text-lg font-bold ${tax.ltcg >= 0 ? "text-up" : "text-down"}`}>
                         {compactInr(tax.ltcg)}
                       </div>
-                      <div className="text-[10px] text-chalk-dim mt-0.5">&gt; 12 months</div>
+                      <div className="text-[12px] text-chalk-dim mt-0.5">&gt; 12 months</div>
                     </div>
                   </div>
-                  <p className="text-[10px] text-chalk-dim leading-relaxed pt-3 hairline">
+                  <p className="text-[12px] text-chalk-dim leading-relaxed pt-3 hairline">
                     Holding periods are counted in calendar months, not 365 days. Confirm current
                     rates and the annual LTCG exemption before filing.
                   </p>
@@ -298,10 +297,10 @@ export default function Portfolio() {
                   <tbody className="divide-y divide-ink-600">
                     {realised.map((r, i) => (
                       <tr key={i} className="hover:bg-ink-700/45 transition-colors">
-                        <td className="px-4 py-2.5 font-mono text-[13px] font-semibold text-chalk">
+                        <td className="px-4 py-2.5 font-mono text-[14px] font-semibold text-chalk">
                           {r.ticker.replace(".NS", "")}
                         </td>
-                        <td className="px-4 py-2.5 num text-[11px] text-chalk-dim">
+                        <td className="px-4 py-2.5 num text-[13px] text-chalk-dim">
                           {r.buy_date} → {r.sell_date} ({r.holding_days}d)
                         </td>
                         <td className="px-4 py-2.5 text-right num text-xs text-chalk-soft">{r.quantity}</td>

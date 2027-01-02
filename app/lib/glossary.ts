@@ -13,26 +13,30 @@ export type Definition = { term: string; short: string; more?: string };
 export const GLOSSARY: Record<string, Definition> = {
   /* --- the ranking --------------------------------------------------- */
   decile: {
-    term: "Decile",
-    short: "All the stocks are sorted by the signal and split into ten equal groups. Decile 10 is the strongest tenth, decile 1 the weakest.",
-    more: "Being in decile 10 does not mean a stock will rise — it means it currently ranks in the top tenth on the one measure this app has tested.",
+    term: "Group",
+    short: "We sort all companies by how steadily their price rose over the past year, then split them into ten equal groups. Group 10 rose the most, group 1 the least.",
+    more: "Being in group 10 does not mean a share will rise. It only says what it has done so far.",
   },
   rank: {
     term: "Rank",
     short: "This stock's position when every stock is sorted strongest to weakest. #1 is the strongest.",
   },
   momentum: {
-    term: "12-1 momentum",
+    term: "Change over the past year",
     short: "How much the price rose from twelve months ago to one month ago.",
-    more: "The most recent month is deliberately skipped, because very recent moves tend to reverse. Stocks that have been rising over the medium term have historically kept doing so slightly more often than not — that tendency is the entire basis of this app's ranking.",
+    more: "The most recent month is deliberately skipped, because very recent moves tend to reverse. Stocks that have been rising over the medium term have historically kept doing so slightly more often than not. Our list of stocks is sorted by this.",
   },
   reversal: {
     term: "1-week reversal",
     short: "How much the price moved in the last five trading days, used in reverse: a sharp recent fall counts as a small positive.",
     more: "Very short-term moves often bounce back. This is only used in the 7-day signal, where it measurably helped.",
   },
+  roseShare: {
+    term: "How many rose",
+    short: "Out of 100 companies in this group in the past, how many had a higher price by the end.",
+  },
   histReturn: {
-    term: "Historical return",
+    term: "Average past change",
     short: "What stocks ranked in this group actually went on to return, on average, in the past.",
     more: "This is a description of history, not a forecast for this particular stock. Individual outcomes vary enormously around the average.",
   },
@@ -43,7 +47,7 @@ export const GLOSSARY: Record<string, Definition> = {
 
   /* --- track record ---------------------------------------------------- */
   hitRate: {
-    term: "Hit rate",
+    term: "How often it was right",
     short: "The share of predictions that ended up pointing the right way. A coin flip is 50%.",
     more: "Because the market rises more often than it falls, roughly 52-55% happens by default. A hit rate has to beat that base rate, not 50%, to mean anything.",
   },
@@ -103,7 +107,7 @@ export const GLOSSARY: Record<string, Definition> = {
     more: "It smooths out day-to-day noise. Price above the line is generally read as an uptrend, below it as a downtrend.",
   },
   volBand: {
-    term: "Volatility band",
+    term: "Usual range",
     short: "The range the price has usually traded in recently. Near the top edge is unusually high for this stock; near the bottom, unusually low.",
   },
   atr: {
@@ -176,7 +180,7 @@ export const GLOSSARY: Record<string, Definition> = {
 
   /* --- the thesis -------------------------------------------------------- */
   thesis: {
-    term: "The case",
+    term: "How it looks",
     short: "The reasons for owning this stock, broken into parts so you can see what the argument actually rests on.",
   },
   tested: {
@@ -184,11 +188,11 @@ export const GLOSSARY: Record<string, Definition> = {
     short: "This part of the case has been measured against history and shown to carry some real, if small, predictive value.",
   },
   contextOnly: {
-    term: "Context only",
+    term: "Background",
     short: "Useful background, but this app has not shown it predicts anything. Shown so you can judge for yourself, not because it is evidence.",
   },
   falsifier: {
-    term: "What would prove this wrong",
+    term: "Signs that this has changed",
     short: "Specific things that, if they happen, mean the reason for buying no longer holds.",
     more: "Deciding this in advance is what stops a story being rewritten after the fact to justify holding on. The app checks these every day.",
   },

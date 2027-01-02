@@ -13,8 +13,8 @@ const mono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Nexus — Equity Research",
-  description: "Search, rank and track Indian equities against an audited track record.",
+  title: "Nexus: a stock predictor that explains itself",
+  description: "Predicts where Indian share prices will end the next day, explains why in plain words, and checks itself every evening.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

@@ -29,7 +29,7 @@ const RANGES = [
 
 export function PriceChart({ data }: { data: PriceBar[] }) {
   const [range, setRange] = useState<string>("1Y");
-  const [showBands, setShowBands] = useState(true);
+  const [showBands, setShowBands] = useState(false);
 
   const view = useMemo(() => {
     const n = RANGES.find((r) => r.key === range)?.bars ?? 252;
@@ -64,7 +64,7 @@ export function PriceChart({ data }: { data: PriceBar[] }) {
     <div className="flex flex-col h-full">
       <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
         <div className="flex items-baseline gap-3">
-          <span className="label">Price history</span>
+          <span className="label">Past prices</span>
           <span className={`num text-xs font-semibold ${rising ? "text-up" : "text-down"}`}>
             {pct(change)} <span className="text-chalk-dim font-normal">over {range}</span>
           </span>
@@ -72,13 +72,13 @@ export function PriceChart({ data }: { data: PriceBar[] }) {
         <div className="flex items-center gap-1.5">
           <button
             onClick={() => setShowBands((s) => !s)}
-            className={`px-2.5 py-1 rounded-md font-mono text-[10px] uppercase tracking-wider border transition-colors
+            className={`px-2.5 py-1 rounded-md text-[12px] border transition-colors
               ${showBands ? "border-brass/40 text-brass bg-brass-wash" : "border-ink-600 text-chalk-dim hover:text-chalk-soft"}`}
-          >Bands</button>
+          >Usual range</button>
           <div className="flex bg-ink-900 border border-ink-600 rounded-lg p-0.5">
             {RANGES.map((r) => (
               <button key={r.key} onClick={() => setRange(r.key)}
-                className={`px-2.5 py-1 rounded-md font-mono text-[10px] font-semibold transition-colors
+                className={`px-2.5 py-1 rounded-md font-mono text-[12px] font-semibold transition-colors
                   ${range === r.key ? "bg-brass text-ink" : "text-chalk-faint hover:text-chalk"}`}>
                 {r.key}
               </button>
@@ -108,14 +108,14 @@ export function PriceChart({ data }: { data: PriceBar[] }) {
               labelStyle={{ color: "#66727F", fontSize: 11, marginBottom: 6, fontFamily: "var(--font-mono)" }}
               itemStyle={{ fontSize: 12, fontFamily: "var(--font-mono)" }}
               formatter={((v: unknown, n: unknown) => {
-                if (n === "Volatility band" || v == null) return null;
+                if (n === "Usual range" || v == null) return null;
                 return [inr(Number(v)), String(n)];
               }) as never}
             />
             {showBands && (
               <>
-                <Area dataKey="bandBase" stackId="band" stroke="none" fill="transparent" name="Volatility band" isAnimationActive={false} />
-                <Area dataKey="bandSpan" stackId="band" stroke="none" fill="#33404d" fillOpacity={0.22} name="Volatility band" isAnimationActive={false} />
+                <Area dataKey="bandBase" stackId="band" stroke="none" fill="transparent" name="Usual range" isAnimationActive={false} />
+                <Area dataKey="bandSpan" stackId="band" stroke="none" fill="#33404d" fillOpacity={0.22} name="Usual range" isAnimationActive={false} />
               </>
             )}
             <Area type="monotone" dataKey="close" stroke="none" fill="url(#priceFill)" name="Close" />
@@ -144,8 +144,8 @@ export function DecileChart({
         <YAxis stroke={AXIS} tick={{ fontSize: 10, fontFamily: "var(--font-mono)" }}
                axisLine={false} tickLine={false} tickFormatter={(v) => `${(v * 100).toFixed(0)}%`} />
         <Tooltip contentStyle={tipStyle} cursor={{ fill: "rgba(255,255,255,.03)" }}
-                 labelFormatter={(l) => `Decile ${l}`}
-                 formatter={((v: unknown) => [pct(Number(v)), "Historical mean"]) as never} />
+                 labelFormatter={(l) => `Group ${l} of 10`}
+                 formatter={((v: unknown) => [pct(Number(v)), "Average past return"]) as never} />
         <Bar dataKey="mean_return" radius={[3, 3, 0, 0]} animationDuration={700}>
           {deciles.map((d) => (
             <Cell key={d.decile}
@@ -170,8 +170,8 @@ export function AttributionBars({ items }: { items: { feature: string; impact: n
           <div key={it.feature} className="grid grid-cols-[1fr_auto] gap-2 items-center">
             <div>
               <div className="flex justify-between items-baseline mb-1">
-                <span className="text-[11px] text-chalk-soft truncate pr-2">{it.feature}</span>
-                <span className={`num text-[10px] font-semibold ${positive ? "text-up" : "text-down"}`}>
+                <span className="text-[13px] text-chalk-soft truncate pr-2">{it.feature}</span>
+                <span className={`num text-[12px] font-semibold ${positive ? "text-up" : "text-down"}`}>
                   {positive ? "+" : ""}{(it.impact * 100).toFixed(2)}%
                 </span>
               </div>

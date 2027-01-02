@@ -61,17 +61,17 @@ export default function ExitReviewPanel({ data }: { data: ER | null }) {
                       : p.verdict === "WARN" ? "text-brass" : "text-up"} />
                   </span>
                   <span className="min-w-0">
-                    <span className="font-mono text-[13px] font-bold text-chalk block truncate">
+                    <span className="font-mono text-[14px] font-bold text-chalk block truncate">
                       {p.ticker.replace(".NS", "")}
                     </span>
-                    <span className="text-[10px] text-chalk-dim">
+                    <span className="text-[12px] text-chalk-dim">
                       held {p.held_days}d · decile {p.decile ?? "—"}
                     </span>
                   </span>
                 </div>
                 <div className="text-right shrink-0">
                   <Chip tone={v.tone}>{v.label}</Chip>
-                  <span className={`block num text-[11px] font-semibold mt-1
+                  <span className={`block num text-[13px] font-semibold mt-1
                     ${p.gain_pct >= 0 ? "text-up" : "text-down"}`}>
                     {pct(p.gain_pct)}
                   </span>
@@ -81,8 +81,8 @@ export default function ExitReviewPanel({ data }: { data: ER | null }) {
               {p.signals.length > 0 && (
                 <ul className="space-y-1 mb-2">
                   {p.signals.map((s, i) => (
-                    <li key={i} className="flex items-start gap-2 text-[11px] leading-snug">
-                      <span className={`font-mono text-[9px] font-bold uppercase mt-0.5 shrink-0
+                    <li key={i} className="flex items-start gap-2 text-[13px] leading-snug">
+                      <span className={`font-mono text-[11px] font-bold uppercase mt-0.5 shrink-0
                         ${s.severity === "EXIT" ? "text-down" : "text-brass"}`}>
                         {s.severity}
                       </span>
@@ -98,11 +98,11 @@ export default function ExitReviewPanel({ data }: { data: ER | null }) {
                 <div className="flex items-start gap-2 px-2.5 py-2 rounded-lg
                                 bg-ink-900 border border-ink-600">
                   <Scale size={11} className="text-brass mt-0.5 shrink-0" />
-                  <p className="text-[10px] text-chalk-soft leading-relaxed">{p.tax_note}</p>
+                  <p className="text-[12px] text-chalk-soft leading-relaxed">{p.tax_note}</p>
                 </div>
               )}
 
-              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-chalk-dim num">
+              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-chalk-dim num">
                 <span><Term k="costBasis">cost</Term> {inr(p.entry_price)}</span>
                 <span>now {inr(p.last_price)}</span>
                 <span>peak {inr(p.peak)}</span>
@@ -115,7 +115,7 @@ export default function ExitReviewPanel({ data }: { data: ER | null }) {
 
       <div className="px-5 py-3 border-t border-ink-600 flex items-start gap-2">
         <Info size={11} className="text-chalk-dim mt-0.5 shrink-0" />
-        <p className="text-[10px] text-chalk-dim leading-relaxed">{data.note}</p>
+        <p className="text-[12px] text-chalk-dim leading-relaxed">{data.note}</p>
       </div>
     </Panel>
   );

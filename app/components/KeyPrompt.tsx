@@ -25,14 +25,14 @@ export default function KeyPrompt({ onSaved }: { onSaved: () => void }) {
       }}>
       <div className="flex items-center gap-2">
         <KeyRound size={13} className="text-brass shrink-0" />
-        <label htmlFor="owner-key" className="label text-brass">Write key</label>
+        <label htmlFor="owner-key" className="label text-brass">Your key</label>
       </div>
-      <p className="text-[11px] text-chalk-soft leading-relaxed">
-        Your holdings are private. Paste the key set as <span className="num">WRITE_KEY</span> on
-        the engine to see them and record trades. It is stored in this browser only.
+      <p className="text-[13px] text-chalk-soft leading-relaxed">
+        This is the private key you chose when you set the site up (named{" "}
+        <span className="num">WRITE_KEY</span> in Vercel). It stays in this browser only.
       </p>
       <input id="owner-key" className="field font-mono" type="password" autoComplete="off"
-        placeholder="Paste the write key" value={value}
+        placeholder="Paste your key" value={value}
         onChange={(e) => setValue(e.target.value)} />
       <button type="submit" className="btn-ghost w-full" disabled={!value.trim()}>
         Save key to this browser

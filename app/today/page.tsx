@@ -4,10 +4,11 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowUpRight, CircleAlert, CircleCheck, Clock, Gauge,
-  Info, Layers, Target, TrendingUp,
+  Info, Layers, Target,
 } from "lucide-react";
 import { api, type Digest, type DigestItem } from "../lib/api";
-import { Panel, PanelHead, Skeleton } from "../components/ui";
+import { longDay } from "../lib/words";
+import { Panel, Skeleton } from "../components/ui";
 import Term from "../components/Term";
 
 const KIND_ICON: Record<string, React.ElementType> = {
@@ -42,11 +43,9 @@ function Item({ item }: { item: DigestItem }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2 mb-1">
-          <span className="w-1.5 h-1.5 rounded-full shrink-0 ${s.dot}"
-                style={{ background: "currentColor" }} />
-          <span className={`font-semibold text-[13.5px] text-chalk`}>{item.title}</span>
+                    <span className={`font-semibold text-[14px] text-chalk`}>{item.title}</span>
         </span>
-        <span className="block text-[12px] text-chalk-soft leading-relaxed">
+        <span className="block text-[13.5px] text-chalk-soft leading-relaxed">
           {item.detail}
         </span>
       </span>
@@ -72,7 +71,7 @@ export default function Today() {
     return (
       <div className="px-4 sm:px-6 lg:px-8 py-8 max-w-3xl mx-auto">
         <Panel className="p-6">
-          <p className="text-sm font-semibold text-chalk mb-1">Can&apos;t reach the engine</p>
+          <p className="text-sm font-semibold text-chalk mb-1">We can&apos;t load this right now</p>
           <p className="text-xs text-chalk-faint leading-relaxed">{err}</p>
         </Panel>
       </div>
@@ -86,16 +85,16 @@ export default function Today() {
     <div className="px-4 sm:px-6 lg:px-8 py-8 max-w-3xl mx-auto">
       <header className="mb-7 animate-fade-up">
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-chalk">
-          Today
+          Updates
         </h1>
         <p className="mt-2 text-sm text-chalk-soft leading-relaxed">
           {d
             ? d.quiet
-              ? "Nothing needs a decision from you."
+              ? "What changed since yesterday. Everything is running normally."
               : `${d.needs_attention} thing${d.needs_attention === 1 ? "" : "s"} to look at.`
             : "Checking…"}
           {d?.as_of && (
-            <span className="text-chalk-dim"> Data current to {d.as_of}.</span>
+            <span className="text-chalk-dim"> Prices are up to {longDay(d.as_of)}.</span>
           )}
         </p>
       </header>
@@ -114,15 +113,13 @@ export default function Today() {
               <CircleCheck size={16} className="text-up mt-0.5 shrink-0" />
               <div>
                 <p className="text-sm font-semibold text-chalk mb-1">
-                  Nothing needs your attention
+                  All is well
                 </p>
-                <p className="text-[12px] text-chalk-soft leading-relaxed">
+                <p className="text-[13.5px] text-chalk-soft leading-relaxed">
                   {d.tracking_positions === null
-                    ? "The nightly job ran."
-                    : "No sell signals on your holdings, no broken cases, and the nightly job ran."}{" "}
-                  This is the normal state — the ranking is built on{" "}
-                  <Term k="momentum">12-month momentum</Term>, which barely
-                  moves overnight by design.
+                    ? "Last night's update ran."
+                    : "Nothing to act on in your shares, and last night's update ran."}{" "}
+                  Most days look like this.
                 </p>
               </div>
             </div>
@@ -140,7 +137,7 @@ export default function Today() {
           {rest.length > 0 && (
             <section className="animate-fade-up">
               <h2 className="label mb-3">
-                {actions.length ? "Also worth knowing" : "Status"}
+                {actions.length ? "Also worth knowing" : "What changed"}
               </h2>
               <div className="space-y-3">
                 {rest.map((i, n) => <Item key={n} item={i} />)}
@@ -149,37 +146,31 @@ export default function Today() {
           )}
 
           {d.tracking_positions === null && (
-            <p className="text-[12px] text-chalk-faint leading-relaxed animate-fade-up">
-              Alerts about your own holdings are private and not shown here.{" "}
+            <p className="text-[13.5px] text-chalk-faint leading-relaxed animate-fade-up">
+              Alerts about shares you own are private.{" "}
               <Link href="/portfolio" className="text-brass hover:text-brass-bright transition-colors">
-                Unlock them on the Portfolio page
+                Unlock them on the My shares page
               </Link>.
             </p>
           )}
 
           {d.tracking_positions === 0 && (
             <Panel className="p-5 animate-fade-up">
-              <p className="text-[12px] text-chalk-soft leading-relaxed">
-                You aren&apos;t tracking any holdings yet, so this page can only
-                report on the engine itself. Record what you own and it will also
-                watch your{" "}
-                <Term k="trailingStop">trailing stops</Term>,{" "}
-                <Term k="falsifier">what would prove each case wrong</Term>, and
-                the <Term k="ltcg">long-term tax boundary</Term>.
+              <p className="text-[13.5px] text-chalk-soft leading-relaxed">
+                You haven&apos;t added any shares you own. Add them and this page will also tell
+                you when one may be worth selling, and when <Term k="ltcg">lower tax</Term> applies.
               </p>
               <Link href="/portfolio"
                 className="inline-flex items-center gap-1.5 mt-3 px-3.5 py-2 rounded-lg
                            bg-brass text-ink text-xs font-bold hover:bg-brass-bright
                            transition-colors">
-                Open portfolio <ArrowUpRight size={13} />
+                Add my shares <ArrowUpRight size={13} />
               </Link>
             </Panel>
           )}
 
-          <p className="text-[10px] text-chalk-dim leading-relaxed pt-2">
-            Updated after the nightly job. This page stays quiet on purpose —
-            it speaks when a rule fires, a case breaks, predictions get scored,
-            or the pipeline fails.
+          <p className="text-[12px] text-chalk-dim leading-relaxed pt-2">
+            Updated every evening.
           </p>
         </div>
       )}
